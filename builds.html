@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>迷乱奇境 BD 选择器 · 英雄 → 流派 → 出装与合成</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0910; --panel:#151021; --panel2:#1b1429; --line:#2e2340; --line2:#3d2f57;
+  --gold:#e6b450; --gold2:#f6dc9c; --purple:#8b5cf6; --red:#e05252; --green:#4ade80;
+  --blue:#67b7ff; --text:#e9e3f2; --muted:#9c92b0; --dim:#6f6585;
+}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(139,92,246,.20), transparent 60%),
+    radial-gradient(900px 500px at 90% 0%, rgba(230,180,80,.10), transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,-apple-system,sans-serif;
+  line-height:1.65; -webkit-font-smoothing:antialiased;
+}
+a{color:var(--gold);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+
+header.top{position:relative;padding:62px 0 40px;border-bottom:1px solid var(--line);overflow:hidden}
+header.top:before{content:"";position:absolute;inset:0 0 auto 0;height:6px;
+  background:repeating-linear-gradient(90deg,var(--gold) 0 26px,#7b2d3a 26px 52px,#5b2a86 52px 78px)}
+header.top:after{content:"";position:absolute;right:-120px;top:-80px;width:420px;height:420px;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,92,246,.35),transparent 65%);filter:blur(10px)}
+.kicker{font-size:12px;letter-spacing:.32em;color:var(--gold);text-transform:uppercase;margin-bottom:12px}
+h1{font-size:clamp(36px,6vw,62px);line-height:1.06;font-weight:900;letter-spacing:-.02em}
+h1 .thin{color:var(--gold)}
+.sub{color:var(--muted);font-size:clamp(15px,2vw,18px);margin-top:12px;max-width:780px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.meta span{font-size:12.5px;color:var(--muted);border:1px solid var(--line2);background:rgba(255,255,255,.02);
+  padding:5px 11px;border-radius:999px}
+.meta span b{color:var(--gold2);font-weight:600}
+
+nav.sticky{position:sticky;top:0;z-index:50;background:rgba(11,9,16,.9);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line)}
+nav.sticky .inner{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.sticky .inner::-webkit-scrollbar{display:none}
+nav.sticky a{flex:0 0 auto;padding:14px;font-size:13.5px;color:var(--muted);white-space:nowrap;
+  border-bottom:2px solid transparent}
+nav.sticky a:hover{color:var(--gold2);text-decoration:none;border-bottom-color:var(--gold)}
+
+section{padding:34px 0 6px;border-bottom:1px dashed rgba(61,47,87,.5)}
+section:last-of-type{border-bottom:0}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:22px}
+.sec-num{font-family:Consolas,monospace;color:var(--gold);font-size:14px;border:1px solid var(--line2);
+  border-radius:6px;padding:2px 8px}
+h2{font-size:clamp(23px,3.2vw,32px);font-weight:800;letter-spacing:-.01em}
+.sec-desc{color:var(--muted);font-size:14.5px;margin:-12px 0 22px}
+h3{font-size:20px;font-weight:800}
+
+/* ---------- builder ---------- */
+.builder{background:linear-gradient(180deg,rgba(139,92,246,.10),transparent 220px),var(--panel);
+  border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:6px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.step-pill{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);
+  border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.step-pill b{width:18px;height:18px;border-radius:50%;background:#2a2040;color:var(--muted);
+  display:inline-flex;align-items:center;justify-content:center;font-size:11px}
+.step-pill.on{color:var(--gold2);border-color:rgba(230,180,80,.55);background:rgba(230,180,80,.08)}
+.step-pill.on b{background:var(--gold);color:#0b0910}
+.step-pill.done{color:var(--green);border-color:rgba(74,222,128,.4)}
+.step-pill.done b{background:rgba(74,222,128,.2);color:var(--green)}
+
+.step-block{margin-top:12px}
+.step-title{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.step-title h3{font-size:17px}
+.step-title .hint{color:var(--dim);font-size:12.5px}
+.hero-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.pick-card{text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+  padding:9px 11px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:4px}
+.pick-card:hover{border-color:rgba(230,180,80,.55);transform:translateY(-2px)}
+.pick-card.active{border-color:var(--gold);background:rgba(230,180,80,.10);box-shadow:0 0 0 1px rgba(230,180,80,.35) inset}\n.hero-pick{align-items:stretch}\n.pick-card{height:100%}
+.pc-name{font-weight:800;font-size:15.5px;display:block;line-height:1.3}
+.pc-name i{display:block;font-style:normal;color:var(--dim);font-size:11px;font-weight:400;white-space:nowrap;margin-top:1px}
+.pc-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.pc-role{color:var(--dim)}
+
+.build-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.b-card{text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+  padding:10px 12px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:3px}
+.b-card:hover{border-color:rgba(230,180,80,.55);transform:translateY(-2px)}
+.b-card.active{border-color:var(--gold);background:rgba(230,180,80,.10)}
+.b-name{font-weight:800;font-size:15.5px;color:var(--gold2)}
+.b-core{font-size:12px;color:#d8c8ff;background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.5);
+  border-radius:6px;padding:1px 7px;align-self:flex-start}
+.b-eff{font-size:12px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.detail{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.d-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:8px}
+.d-top .d-hero{color:var(--gold);font-size:13px;letter-spacing:.08em}
+.d-top h3{font-size:21px}
+.d-badges{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.badge.b-wr{color:#0b0910;background:var(--gold);border-color:var(--gold);font-weight:800}
+.badge.b-wr.mid{background:var(--green);border-color:var(--green)}
+.badge.b-wr.low{background:#8d7f9e;border-color:#8d7f9e}
+.d-block{background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.d-block h4{font-size:13px;color:var(--gold);letter-spacing:.08em;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.d-block p{color:#cfc7dd;font-size:14px}
+.sov-name{display:inline-block;font-weight:800;color:#0b0910;background:linear-gradient(90deg,var(--gold),var(--gold2));
+  border-radius:6px;padding:1px 9px;font-size:13.5px;margin-bottom:6px}
+.mono{font-family:Consolas,ui-monospace,monospace;font-size:13.5px;color:#d9d1e8}
+.mini-btn{margin-left:auto;background:transparent;border:1px solid var(--line2);color:var(--muted);
+  border-radius:6px;padding:2px 9px;font-size:11.5px;cursor:pointer}
+.mini-btn:hover{color:var(--gold2);border-color:var(--gold)}
+
+.phase{display:flex;gap:8px;margin-top:6px}
+.ph{flex:0 0 34px;font-size:11px;color:var(--dim);padding-top:7px;letter-spacing:.06em}
+.items{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.item-row{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.ir-top{display:flex;justify-content:space-between;gap:8px;font-size:12.8px}
+.ir-cost{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
+details.syn{margin-top:3px}
+details.syn summary{list-style:none;cursor:pointer;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px;min-width:0}
+details.syn summary::-webkit-details-marker{display:none}
+details.syn summary:before{content:"+";color:var(--gold);font-family:Consolas,monospace;font-weight:800}
+details.syn[open] summary:before{content:"−"}
+details.syn summary:hover{color:var(--gold2)}
+.base{font-size:10.5px;color:var(--dim);margin-top:2px}
+ul.nd-tree{list-style:none;padding-left:14px;border-left:1px dashed #3a2c52;margin:6px 0 2px 4px}
+ul.nd-tree .nd{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;padding:1px 0}
+ul.nd-tree .nd em{font-style:normal;color:var(--dim);font-size:11px;margin-left:6px}
+ul.nd-tree .nd-c{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.d-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.pool-line{margin:-4px 0 12px;font-size:12.5px;color:var(--muted)}
+.pool-line b{color:var(--gold2);font-weight:700}
+.pool-line span{display:inline-block;border:1px solid var(--line2);border-radius:6px;padding:1px 7px;margin:2px 4px 2px 0;color:#d9d1e8;background:rgba(139,92,246,.10)}
+.btn{background:transparent;border:1px solid var(--line2);color:var(--muted);border-radius:8px;
+  padding:7px 14px;font-size:13px;cursor:pointer}
+.btn:hover{color:var(--gold2);border-color:var(--gold)}
+.d-grid{display:grid;grid-template-columns:minmax(280px,340px) 1fr;gap:8px;align-items:start}
+.d-side,.d-main{min-width:0}
+.d-main .d-block{margin-bottom:0}
+details.syn summary .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:900px){.d-grid{grid-template-columns:1fr}}
+
+.empty{color:var(--dim);font-size:13.5px;padding:10px 2px}
+.hidden{display:none!important}
+
+/* ---------- reference tables ---------- */
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)),var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h4{font-size:15.5px;margin-bottom:6px}
+.card p{color:var(--muted);font-size:14px}
+.card .big{font-size:26px;font-weight:900;color:var(--gold);line-height:1.2}
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:620px}
+thead th{position:sticky;top:0;background:#1d1629;color:var(--muted);font-weight:600;text-align:left;
+  padding:9px 12px;border-bottom:1px solid var(--line2);font-size:12.5px;letter-spacing:.05em;white-space:nowrap}
+tbody td{padding:8px 12px;border-bottom:1px solid rgba(46,35,64,.6);vertical-align:middle}
+tbody tr:hover{background:rgba(139,92,246,.07)}
+tbody tr:last-child td{border-bottom:0}
+.name{font-weight:700}
+.en{color:var(--dim);font-size:12px;margin-left:6px;font-weight:400}
+.wr{font-weight:800;font-variant-numeric:tabular-nums}
+.wr-gold{color:var(--gold)} .wr-green{color:var(--green)} .wr-blue{color:var(--blue)} .wr-gray{color:#b48c8c}
+.pick{color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:4px;border-radius:2px;background:#2a2040;margin-top:5px;overflow:hidden;width:92px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--purple),var(--gold))}
+.role{color:var(--muted);font-size:13px}
+.note{background:rgba(230,180,80,.07);border:1px solid rgba(230,180,80,.25);border-radius:10px;
+  padding:12px 14px;color:#e3d9c4;font-size:13.5px;margin:14px 0}
+.note b{color:var(--gold2)}
+.phase-list{display:grid;gap:8px;align-content:start}
+.buy{list-style:none;display:grid;gap:6px}
+.buy li{display:grid;grid-template-columns:1fr auto;gap:4px 12px;background:var(--panel);
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.buy b{font-size:14px}
+.buy .price{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
+.buy em{grid-column:1/-1;font-style:normal;color:var(--muted);font-size:12.5px}
+ol.steps{counter-reset:s;list-style:none;display:grid;gap:10px}
+ol.steps li{position:relative;padding-left:38px;color:var(--muted);font-size:14px}
+ol.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:1px;width:24px;height:24px;
+  border-radius:50%;background:rgba(230,180,80,.12);border:1px solid rgba(230,180,80,.45);color:var(--gold);
+  font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+ol.steps b{color:var(--text)}
+footer{padding:40px 0 70px;color:var(--dim);font-size:13px}
+footer .links{display:grid;gap:6px;margin:14px 0 22px}
+.top-link{position:fixed;right:18px;bottom:18px;background:var(--gold);color:#0b0910;font-weight:800;
+  border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 20px rgba(0,0,0,.45);font-size:18px;z-index:60}
+@media (max-width:640px){
+  header.top{padding:44px 0 28px}
+  section{padding:38px 0 6px}
+  .builder{padding:16px}
+  .hero-pick{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .build-pick{grid-template-columns:1fr}
+  .phase{flex-direction:column;gap:4px}
+  .ph{padding-top:0}
+  nav.sticky a{padding:12px 10px;font-size:12.5px}
+}
+@media print{
+  body{background:#fff;color:#111}
+  nav.sticky,.top-link,.d-actions{display:none}
+  .builder,.card,.tbl-wrap,.d-block,.item-row{border-color:#ccc;background:#fff}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="kicker">Dota 2 · 暗黑狂欢 · 4 人 PVE 肉鸽</div>
+    <h1>迷乱奇境 <span class="thin">BD 选择器</span></h1>
+    <p class="sub">选英雄 → 选流派 → 直接看到这套 BD 的核心纪念品、加点、强化优先级、出装顺序和每件装备的完整合成路线。<br>装备已逐英雄复核：只推荐该英雄商店池 / 合成树里买得到的件。</p>
+    <div class="meta">
+      <span><b>29</b> 个英雄</span>
+      <span><b>90</b> 套流派</span>
+      <span>装备合成树 <b>按图鉴数据</b></span>
+      <span>数据截至 <b>12-08</b></span>
+    </div>
+  </div>
+</header>
+<nav class="sticky"><div class="wrap inner"><a href="#builder">选英雄 / 流派</a><a href="#picks">选人数据</a><a href="#flow">机制</a><a href="#sov">纪念品</a><a href="#items">大件</a><a href="#small">小件/合成</a><a href="#cn">国服流派</a><a href="#socket">插槽/强化</a><a href="#tips">避坑</a><a href="update.html" style="color:#e6b450">12-10 更新</a><a href="index.html" style="color:#e6b450">装备合成</a></div></nav>
+<main class="wrap">
+
+<section id="builder">
+  <div class="sec-head"><span class="sec-num">01</span><h2>选英雄 → 选流派 → 出装</h2></div>
+  <div class="note"><b>12-10 更新：</b>新英雄「贝格至友」上线，迷乱奇境全英雄解锁（31 个）、开放 N4 / N5 / 疯魔无尽。
+  <a href="update.html">看更新速报 →</a>（贝格至友暂无模式数据；其余 29 个英雄 BD 已收录）</div>
+  <div class="builder" id="builderBox">
+    <div class="steps">
+      <span class="step-pill on"><b>1</b>选英雄</span>
+      <span class="step-pill"><b>2</b>选流派</span>
+      <span class="step-pill"><b>3</b>出装 / 合成</span>
+    </div>
+
+    <div class="step-block">
+      <div class="step-title"><h3>① 你想玩谁？</h3><span class="hint">点一下英雄</span></div>
+      <div class="hero-pick" id="heroGrid"></div>
+    </div>
+
+    <div class="step-block hidden" id="stepBuild">
+      <div class="step-title"><h3>② <span id="buildHero"></span> 的流派</h3><span class="hint" id="buildHint"></span></div>
+      <div class="pool-line" id="buildPool"></div>
+      <div class="build-pick" id="buildGrid"></div>
+    </div>
+
+    <div class="step-block hidden" id="stepDetail">
+      <div class="step-title"><h3>③ 出装与合成</h3><span class="hint">点「合成」展开小件树</span></div>
+      <div class="detail" id="detail"></div>
+    </div>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sec-head"><span class="sec-num">02</span><h2>模式速览</h2></div>
+  <div class="grid g2">
+    <div class="card"><h4>15 个回合 · 40–45 分钟</h4><p>3 大层，每层 3 个普通关 + 1 个 Boss 关；中间 2 场杂耍小游戏；最后打木偶王，还有第二阶段「安可」。</p></div>
+    <div class="card"><h4>限时清怪，超时会死</h4><p>清完走小地图绿色三角；超时 Roshan 下来抓人，直接扣 1 条命。</p></div>
+    <div class="card"><h4>每人 2 条命</h4><p>买命 500 金起（每档 +100，上限 800）；复活 6 秒 + 4 秒无敌。</p></div>
+    <div class="card"><h4>商店在每关之后</h4><p>默认 3 格，可刷新（越刷越贵），也可以钉住整列带到后面层数。</p></div>
+    <div class="card"><h4>纪念品 = 16 件池子</h4><p>4 件专属 + 12 件通用。开局随机 3 选 1；商店也会刷（约 4000 金），后期可补第二件。</p></div>
+    <div class="card"><h4>强化镶在装备孔里</h4><p>装备越贵孔越多；原则是全堆你主升的那一个技能。</p></div>
+  </div>
+  <div class="note"><b>局外成长：</b>每关 3 星 = 更多齿轮，用来解锁英雄（100/个）和点永久升级；首次通关难度 +100，组队每人 +5%。</div>
+</section>
+
+<section id="picks">
+  <div class="sec-head"><span class="sec-num">03</span><h2>选人数据</h2></div>
+  <div class="tbl-wrap"><table>
+  <thead><tr><th>英雄</th><th>出场率</th><th>胜率</th><th>定位</th></tr></thead>
+  <tbody><tr>
+<td><span class="name">朗戈</span><span class="en">Largo</span></td>
+<td class="pick">7.9%<div class="bar"><i style="width:17%"></i></div></td>
+<td class="wr wr-gold">63.3%</td>
+<td class="role">功能 / 光环 / 奶</td></tr><tr>
+<td><span class="name">军团指挥官</span><span class="en">Legion Commander</span></td>
+<td class="pick">34.6%<div class="bar"><i style="width:74%"></i></div></td>
+<td class="wr wr-gold">59.2%</td>
+<td class="role">前排 / 团队增益</td></tr><tr>
+<td><span class="name">剧毒术士</span><span class="en">Venomancer</span></td>
+<td class="pick">14.7%<div class="bar"><i style="width:31%"></i></div></td>
+<td class="wr wr-green">57.4%</td>
+<td class="role">召唤 / 持续</td></tr><tr>
+<td><span class="name">玛西</span><span class="en">Marci</span></td>
+<td class="pick">5.2%<div class="bar"><i style="width:11%"></i></div></td>
+<td class="wr wr-green">57.4%</td>
+<td class="role">副坦 / 爆发</td></tr><tr>
+<td><span class="name">森海飞霞</span><span class="en">Hoodwink</span></td>
+<td class="pick">22.6%<div class="bar"><i style="width:48%"></i></div></td>
+<td class="wr wr-green">57.2%</td>
+<td class="role">灵活 / 远程</td></tr><tr>
+<td><span class="name">米拉娜</span><span class="en">Mirana</span></td>
+<td class="pick">6.2%<div class="bar"><i style="width:13%"></i></div></td>
+<td class="wr wr-green">57.1%</td>
+<td class="role">灵活 / 法系</td></tr><tr>
+<td><span class="name">穆尔塔</span><span class="en">Muerta</span></td>
+<td class="pick">19.7%<div class="bar"><i style="width:42%"></i></div></td>
+<td class="wr wr-green">56.0%</td>
+<td class="role">物理 C</td></tr><tr>
+<td><span class="name">伐木机</span><span class="en">Timbersaw</span></td>
+<td class="pick">23.9%<div class="bar"><i style="width:51%"></i></div></td>
+<td class="wr wr-green">55.6%</td>
+<td class="role">法系前排</td></tr><tr>
+<td><span class="name">火枪</span><span class="en">Sniper</span></td>
+<td class="pick">46.8%<div class="bar"><i style="width:100%"></i></div></td>
+<td class="wr wr-green">55.2%</td>
+<td class="role">远程 C</td></tr><tr>
+<td><span class="name">电炎绝手</span><span class="en">Snapfire</span></td>
+<td class="pick">7.8%<div class="bar"><i style="width:17%"></i></div></td>
+<td class="wr wr-blue">54.8%</td>
+<td class="role">法系 / 功能</td></tr><tr>
+<td><span class="name">昆卡</span><span class="en">Kunkka</span></td>
+<td class="pick">31.3%<div class="bar"><i style="width:67%"></i></div></td>
+<td class="wr wr-blue">54.6%</td>
+<td class="role">前排 / 法系</td></tr><tr>
+<td><span class="name">黑暗贤者</span><span class="en">Dark Seer</span></td>
+<td class="pick">21.5%<div class="bar"><i style="width:46%"></i></div></td>
+<td class="wr wr-blue">54.6%</td>
+<td class="role">功能</td></tr><tr>
+<td><span class="name">飞机</span><span class="en">Gyrocopter</span></td>
+<td class="pick">40.1%<div class="bar"><i style="width:86%"></i></div></td>
+<td class="wr wr-blue">54.4%</td>
+<td class="role">远程 C</td></tr><tr>
+<td><span class="name">巨魔战将</span><span class="en">Troll Warlord</span></td>
+<td class="pick">15.0%<div class="bar"><i style="width:32%"></i></div></td>
+<td class="wr wr-blue">54.2%</td>
+<td class="role">物理 C</td></tr><tr>
+<td><span class="name">莉娜</span><span class="en">Lina</span></td>
+<td class="pick">38.2%<div class="bar"><i style="width:82%"></i></div></td>
+<td class="wr wr-blue">53.5%</td>
+<td class="role">法系 C</td></tr><tr>
+<td><span class="name">斧王</span><span class="en">Axe</span></td>
+<td class="pick">24.8%<div class="bar"><i style="width:53%"></i></div></td>
+<td class="wr wr-gray">52.8%</td>
+<td class="role">前排</td></tr><tr>
+<td><span class="name">虚无之灵</span><span class="en">Void Spirit</span></td>
+<td class="pick">9.0%<div class="bar"><i style="width:19%"></i></div></td>
+<td class="wr wr-gray">52.7%</td>
+<td class="role">灵活 / 法系</td></tr><tr>
+<td><span class="name">凯</span><span class="en">Kez</span></td>
+<td class="pick">6.2%<div class="bar"><i style="width:13%"></i></div></td>
+<td class="wr wr-gray">50.2%</td>
+<td class="role">物理 C</td></tr><tr>
+<td><span class="name">水晶室女</span><span class="en">Crystal Maiden</span></td>
+<td class="pick">19.0%<div class="bar"><i style="width:41%"></i></div></td>
+<td class="wr wr-gray">49.5%</td>
+<td class="role">辅助</td></tr></tbody></table></div>
+  <p class="sec-desc" style="margin:12px 0 0">出场率 = 该英雄出现在对局里的比例（每局 4 人，总和超 100%）；胜率 = 队伍击败最终 Boss 的比例。StatsDota 采样（12-08），混合所有难度。<br>
+  <b style="color:var(--gold2)">12-10 新开放</b>的 9 个英雄（祈求者 / 天穹守望者 / 戴泽 / 裂魂人 / 熊战士 / 神谕者 / 光之守卫 / 风行者 / 玛尔斯）暂无胜率数据，BD 已按技能组 + 商店池补齐，见上方选择器。</p>
+</section>
+
+<section id="sov">
+  <div class="sec-head"><span class="sec-num">04</span><h2>纪念品：BD 的骨架</h2></div>
+  <div class="grid g2">
+    <div class="card"><h4>专属（4 件）</h4><p>直接改写一个技能：多召单位、换伤害类型、加新形态。BD 的骨架，优先拿。</p></div>
+    <div class="card"><h4>通用（12 件）</h4><p>任何英雄都能用：属性、攻速、召唤物、保命。决定这局的底子。</p></div>
+  </div>
+  <div class="note"><b>挑选四原则：</b>① 有专属先拿专属；② 没专属就拿通用万金油；③ 看队伍缺什么；④ 商店补第二件时补同方向。</div>
+  <h3 style="margin:22px 0 10px">通用纪念品优先级</h3>
+  <div class="tbl-wrap"><table>
+  <thead><tr><th>档位</th><th>纪念品</th><th>作用</th></tr></thead>
+  <tbody>
+  <tr><td class="wr wr-gold">T0</td><td class="name">老石头</td><td>拿到时和每关结束都长大 7%：永久 +1 甲、+20 基础攻击、+4 移速，代价 -5% 攻速。越早拿越赚。</td></tr>
+  <tr><td class="wr wr-gold">T0</td><td class="name">加特林核心</td><td>每次攻击叠 20 攻速（最高 10 层），移动清空——站桩输出专用。</td></tr>
+  <tr><td class="wr wr-gold">T0</td><td class="name">侧翼机枪</td><td>白嫖一个每 1.5 秒用你攻击力打一下的机枪。</td></tr>
+  <tr><td class="wr wr-gold">T0</td><td class="name">骷髅魔典</td><td>击杀召唤骷髅，最多 20 个，清群 / 挡刀。</td></tr>
+  <tr><td class="wr wr-gold">T0</td><td class="name">阿格隆的幸运胫骨</td><td>施法后 25% 概率刷新该技能。</td></tr>
+  <tr><td class="wr wr-gold">T0</td><td class="name">神符宝库</td><td>每关开始 + 每 50 秒白给一个强化神符。</td></tr>
+  <tr><td class="wr wr-blue">T1</td><td class="name">天裔之杖</td><td>每 1.2 秒自动射一发 25 + 150% 智力的魔法伤害。</td></tr>
+  <tr><td class="wr wr-blue">T1</td><td class="name">风暴术师的护甲</td><td>单次受伤 &gt;15% 最大生命就击退 + 反伤 + 0.4 秒无敌。</td></tr>
+  <tr><td class="wr wr-blue">T1</td><td class="name">魔霭面纱 / 超维视界披风 / 凤凰余烬</td><td>护盾 / 无敌 / 复活类，高难必带一件。</td></tr>
+  <tr><td class="wr wr-blue">T1</td><td class="name">安抚面具</td><td>站住 0.5 秒变治疗守卫，每秒给全队回 4% 最大生命。</td></tr>
+  </tbody></table></div>
+</section>
+
+<section id="items">
+  <div class="sec-head"><span class="sec-num">05</span><h2>大件：出什么装备</h2></div>
+  <div class="tbl-wrap"><table>
+  <thead><tr><th>T0 装备</th><th>价格</th><th>为什么强</th></tr></thead>
+  <tbody><tr><td class='name'>弩炮</td><td class='wr wr-gold'>6500</td><td>远程 +400 距离，每次攻击额外 250 魔法伤害 + 克敌机先；团队胜率最高的装备。</td></tr><tr><td class='name'>三叉戟</td><td class='wr wr-gold'>7000</td><td>全属性 +30、攻击 +30、状态/减速抗性 +30%、技能增强 +15%、移速 +15%，万金油。</td></tr><tr><td class='name'>法术棱镜</td><td class='wr wr-gold'>5400</td><td>冷却缩减 20%，和玲珑心叠加；法系核心。</td></tr><tr><td class='name'>永恒遗物</td><td class='wr wr-gold'>4650</td><td>技能增强 +15%、负面持续 +15%，法系性价比之王。</td></tr><tr><td class='name'>圣斧（Parasma）</td><td class='wr wr-gold'>5975</td><td>攻击附带 0.85×智力 的每秒毒伤 + 削 15% 魔抗，智力法系质变。</td></tr><tr><td class='name'>望远镜</td><td class='wr wr-gold'>5675</td><td>给 1200 范围队友 +150 攻击/施法距离的光环。</td></tr><tr><td class='name'>守卫之眼</td><td class='wr wr-gold'>5975</td><td>攻击 -8 甲 + 石化凝视，物理队必备。</td></tr><tr><td class='name'>艾莫克之鞋</td><td class='wr wr-gold'>5400</td><td>+30 主属性可切换，还能补 12 点其他属性。</td></tr></tbody></table></div>
+  <h3 style="margin:22px 0 10px">T1（看阵容 / 流派）</h3>
+  <div class="tbl-wrap"><table>
+  <thead><tr><th>装备</th><th>价格</th><th>说明</th></tr></thead>
+  <tbody><tr><td class='name'>莫尔迪基安的护足（大相位）</td><td class='pick'>5950</td><td>+40 攻击 / +30 力量 / +5 甲，近战 +20% 移速，可穿单位。</td></tr><tr><td class='name'>深渊便鞋</td><td class='pick'>5800</td><td>近战相位 +110 攻速 +30% 减速抗性，近战爆发首选。</td></tr><tr><td class='name'>瑞斯图尔的奉献</td><td class='pick'>3800</td><td>团队光环 20% 吸血 + 18% 技能吸血 + 18% 攻击力，功能位必出。</td></tr><tr><td class='name'>怪蛇之息 / 行家阵列</td><td class='pick'>5900 / 2550</td><td>远程分裂箭，清群效率翻倍。</td></tr><tr><td class='name'>浩劫巨锤 / 巨人之戒</td><td class='pick'>5300 / 5700</td><td>力量系法伤装，昆卡、斧王、军团、朗戈都能用。</td></tr><tr><td class='name'>骑士剑</td><td class='pick'>4950</td><td>45 攻击 + 20% 吸血 + 10% 技能吸血。</td></tr><tr><td class='name'>魔鬼意志</td><td class='pick'>8500</td><td>法师大炮，杀队长永久升级。</td></tr><tr><td class='name'>苍洋魔杖 / 风之杖 / 欺诈师斗篷 / 圣化护服</td><td class='pick'>5500 / 6800 / 5925 / 2600</td><td>保命四件套。</td></tr></tbody></table></div>
+  <div class="note"><b>国服共识：</b>「大相位、大黯灭、弩炮、三叉戟」第一梯队；法系古董和普通装备差距不大，不用硬等。</div>
+</section>
+
+<section id="small">
+  <div class="sec-head"><span class="sec-num">06</span><h2>小件与合成原则</h2></div>
+  <p class="sec-desc">具体某件装备的合成树，回到上面的「③ 出装与合成」点开就能看；这里是通用买法。</p>
+  <div class="grid g2">
+    <div class="phase-list"><h4 style="color:var(--gold2);font-size:15px;margin-bottom:6px">第 1 关后 · 约 1000 金</h4>
+      <ul class="buy"><li><b>速度之靴</b><span class="price">500</span><em>所有英雄 · 第一件，先有移速才躲得开 Roshan 和怪堆</em></li><li><b>护腕 / 怨灵系带 / 空灵挂件</b><span class="price">505</span><em>力量 / 敏捷 / 智力 · 三选一，撑属性又便宜，后期能合成大件</em></li><li><b>加速手套</b><span class="price">450</span><em>攻速 C · 给动力鞋、雷神之锤当垫子</em></li><li><b>锁子甲</b><span class="price">500</span><em>所有人 · 相位鞋 / 强袭 / 赤红甲的垫子</em></li><li><b>吸血面具</b><span class="price">900</span><em>物理 C · 撒旦、疯狂面具的垫子，续航刚需</em></li><li><b>治疗指环 / 虚无宝石</b><span class="price">700</span><em>法系 / 肉 · 坚韧球的两半，后面转法术棱镜 / 血精石</em></li><li><b>魔力法杖 / 阔剑</b><span class="price">1000</span><em>法系 / 物理 · 神杖、弩炮、散慧的通用垫子</em></li></ul></div>
+    <div class="phase-list"><h4 style="color:var(--gold2);font-size:15px;margin-bottom:6px">第 2–3 关后 · 2000–3000 金</h4>
+      <ul class="buy"><li><b>相位鞋</b><span class="price">1450</span><em>近战 / 物理 · 大相位（莫尔迪基安的护足）的前置</em></li><li><b>动力鞋</b><span class="price">1400</span><em>攻速 C · 艾莫克之鞋的前置</em></li><li><b>奥术鞋</b><span class="price">1500</span><em>法系 / 辅助 · 卫士胫甲的前置</em></li><li><b>静谧之鞋</b><span class="price">900</span><em>辅助 / 续航 · 便宜好用，8 秒回 400 血</em></li><li><b>水晶剑</b><span class="price">2000</span><em>物理 C · 代达罗斯之殇的前置，暴击起手</em></li><li><b>魔龙枪</b><span class="price">2000</span><em>远程 C · 弩炮 / 飓风长戟 / 怪蛇之息的前置</em></li><li><b>极限法球</b><span class="price">2800</span><em>法系 · 法术棱镜、望远镜的垫子</em></li><li><b>神秘法杖</b><span class="price">2800</span><em>法系 · 圣斧、永恒遗物的垫子</em></li><li><b>坚韧球</b><span class="price">1400</span><em>法系 · 法术棱镜 / 血精石的垫子</em></li></ul></div>
+  </div>
+  <div class="note"><b>三条原则：</b>① 只买能合成大件的垫子；② 鞋子先出（500 移速），第 2 关再升级；③ <b>卷轴要单独算钱</b>——大件总价 = 小件合计 + 卷轴，别把钱花光卡在卷轴上。</div>
+</section>
+
+<section id="cn">
+  <div class="sec-head"><span class="sec-num">07</span><h2>国服热门流派 → 纪念品</h2></div>
+  <div class="tbl-wrap"><table>
+  <thead><tr><th>国服叫法</th><th>对应纪念品</th><th>玩法核心</th></tr></thead>
+  <tbody><tr><td class='name'>法系飞机</td><td>飞行员电台（可配僚机徽章）</td><td>追踪导弹 + 召唤飞弹的法伤循环，减 CD + 法伤装</td></tr><tr><td class='name'>生存拉满的紫猫</td><td>回荡手套 / 裂隙急救包</td><td>共鸣脉冲开盾→站桩，肉装 + 攻速</td></tr><tr><td class='name'>铁手老奶奶</td><td>散射铁手</td><td>主升霹雳铁手，堆攻速 / 攻击，站中间轰</td></tr><tr><td class='name'>龙卷风巨魔</td><td>狂战士器具</td><td>双飞斧无限减速 / 诱捕，减 CD 永动</td></tr></tbody></table></div>
+  <div class="note"><b>注意：</b>这四条对应关系是按纪念品机制反推的（NGA 原帖锁访客），具体件可能略有差异：
+  <a href="https://bbs.nga.cn/read.php?tid=48033930">法系飞机</a> ·
+  <a href="https://bbs.nga.cn/read.php?tid=48056193">生存紫猫</a> ·
+  <a href="https://www.bilibili.com/video/BV1iEkpzmE5b/">铁手老奶奶</a> ·
+  <a href="https://bbs.nga.cn/read.php?tid=48041681">强度榜</a></div>
+</section>
+
+<section id="socket">
+  <div class="sec-head"><span class="sec-num">08</span><h2>插槽与强化：BD 怎么搭</h2></div>
+  <p class="sec-desc">装备上的镶孔是这套 BD 的第二条成长线：<b>孔数看装备稀有度，插什么看你的主技能</b>。上面「③ 出装与合成」里，每套 BD 都写了「强化优先级」。</p>
+  <div class="grid g2">
+    <div class="card"><h4>① 孔数 = 稀有度</h4>
+      <p>图鉴里按稀有度给的镶孔范围：普通 0–2、罕见 2–3、稀有 3–4、传说 4–5、远古 5–6、神圣 6–7、不朽 7+。</p>
+      <p style="margin-top:8px">所以越贵的大件孔越多，强化优先插大件，别浪费在过渡装上。</p></div>
+    <div class="card"><h4>② 强化分两类</h4>
+      <p><b>通用（5 种）</b>：物品基础属性 +25/50/75/100%、物品主动技能 +25/50/75/100%、额外充能、相邻增幅（正上/正下孔 +25~100%）、强化增幅（同件其他孔 +0/15/25/35%）。</p>
+      <p style="margin-top:8px"><b>英雄专属</b>：每个技能 4–8 条，分 4 档，改伤害、范围、冷却，甚至给额外技能等级。</p></div>
+  </div>
+  <div class="card" style="margin-top:10px"><h4>③ 五步搭 BD</h4>
+    <ol class="steps">
+      <li><b>先定主技能。</b>这套 BD 靠什么打伤害，就堆什么强化（详情页已给每套的优先级）。</li>
+      <li><b>优先买孔多的大件。</b>同价位优先选稀有度高、孔多的；过渡装别插。</li>
+      <li><b>同类强化塞同一件。</b>主技能的伤害/范围/CD/额外等级尽量集中在孔最多的那件，吃满「强化增幅」。</li>
+      <li><b>摆位置。</b>「强化增幅」放中间，两侧放核心技能强化；「相邻增幅」贴着核心强化放，把上下两孔也放大。</li>
+      <li><b>通用件补收益。</b>「物品基础属性」插属性最高的（三叉戟、大相位），「物品主动技能」插主动件（苍洋魔杖、风之杖、深渊便鞋）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap" style="margin-top:16px"><table>
+    <thead><tr><th>BD</th><th>主堆强化</th><th>通用怎么插</th></tr></thead>
+    <tbody>
+      <tr><td class="name">伐木机 · 护甲飞轮流</td><td>活性护甲（层数/护甲）+ 锯齿飞轮（伤害/范围）</td><td>强化增幅放中间，相邻增幅夹住活性护甲；物品基础属性插希瓦/强袭</td></tr>
+      <tr><td class="name">火枪 · 瞄准站桩流</td><td>瞄准（攻速/距离）+ 爆头（触发）</td><td>物品基础属性插怪蛇/代达罗斯；物品主动技能插弩炮</td></tr>
+      <tr><td class="name">电炎绝手 · 自动火炮流</td><td>蜥蜴绝吻 + 电光石火</td><td>物品主动技能插玲珑心/法术棱镜；强化增幅集中在同一件</td></tr>
+    </tbody></table></div>
+  <div class="note"><b>注意：</b>据 Sportskeeda 的说法，强化镶上去后不能随便挪，换装备前先想好；商店刷新时除了看装备本身，也要看孔数和强化词条。</div>
+</section>
+
+<section id="tips">
+  <div class="sec-head"><span class="sec-num">09</span><h2>新手避坑</h2></div>
+  <ol class="steps">
+  <li><b>别全程自动施法。</b>剑圣转、跳刀流会自己冲进怪堆送命。</li>
+  <li><b>古董不是凑齐配件就能合。</b>还差一张商店刷出来的卷轴，刷不到就得等。</li>
+  <li><b>别错过支线目标。</b>第 2 层开始每关有可选目标，给额外商店 / 白嫖奖励。</li>
+  <li><b>杂耍小游戏一定要玩。</b>白给金币、经验、甚至命。</li>
+  <li><b>每关尽量 3 星。</b>星星换永久齿轮，是账号成长的主要来源。</li>
+  <li><b>商店别乱刷。</b>越刷越贵；看到关键列就 pin 住。</li>
+  <li><b>计时结束前撤离。</b>Roshan 抓到就是 -1 命。</li>
+  </ol>
+  <div class="note"><b>局外升级优先级：</b>资源（额外生命 / 起始金币）→ 商店（免费刷新 / 多一格）→ 幸运；之后按英雄点攻击 / 法术 / 生存。</div>
+</section>
+
+</main>
+<footer class="wrap">
+  <h3 style="font-size:16px;color:var(--gold2);margin-bottom:8px">参考来源</h3>
+  <div class="links"><div><a href="https://statsdota.com/en/events/balagan-bezumiya" target="_blank" rel="noopener">StatsDota 模式总览（胜率 / 装备 / 升级）</a></div><div><a href="https://statsdota.com/en/events/balagan-bezumiya/sniper" target="_blank" rel="noopener">StatsDota 英雄页（加点 + 出装，例：火枪）</a></div><div><a href="https://www.sportskeeda.com/esports/dota-2-midway-madness-guide" target="_blank" rel="noopener">Sportskeeda 系统攻略（机制 / Boss / 纪念品 / 升级）</a></div><div><a href="https://post.smzdm.com/p/awwmxo34/" target="_blank" rel="noopener">什么值得买：模式科普 + 国服开荒经验</a></div><div><a href="https://miluantujian.com" target="_blank" rel="noopener">玩家自制图鉴（装备 / 纪念品 / 古董配方）</a></div><div><a href="https://bbs.nga.cn/read.php?tid=48041681" target="_blank" rel="noopener">NGA 英雄强度榜（朗戈遥遥领先）</a></div><div><a href="https://bbs.nga.cn/read.php?tid=48036069" target="_blank" rel="noopener">NGA 全物品 / 强化图鉴</a></div><div><a href="https://www.bilibili.com/video/BV1iEkpzmE5b/" target="_blank" rel="noopener">B站：9 级霹雳铁手 160W 伤害</a></div></div>
+  <p>本页为玩家整理，非官方攻略；胜率与装备数据来自第三方采样，仅用于判断相对强弱。装备 / 纪念品数值以游戏内为准。</p>
+</footer>
+<a class="top-link" href="#" aria-label="回到顶部">↑</a>
+<script>const HEROES = [{"id": "largo", "name": "朗戈", "en": "Largo", "wr": 63.3, "pick": 7.9, "role": "功能 · 光环 · 奶", "tier": "T0", "line": "全模式最强工具人，会踩节拍就是神", "souvenirs": ["无底食道", "蛙仔脚蹼", "跺脚节拍器", "绝唱乐谱"], "early": ["速度之靴", "奥术鞋", "静谧之鞋", "慧光"], "builds": [{"name": "节拍蛙王流", "core": "跺脚节拍器", "effect": "两栖狂想曲 1 级可学、上限 +1；每踩中一拍就向 400 内随机敌人丢一发 30% 蛙力千钧。", "skill": "蛙力千钧 → 灵呱一闪 → 蛙力 → 灵呱 → 蛙力 → 6 级狂想曲", "items": ["阿哈利姆神杖", "散慧对剑", "玲珑心", "法术棱镜", "希瓦的守护"], "play": "尽早点狂想曲，全程踩 1 秒 1 拍，边奶边自动砸蛙力，站团队中心。手速决定上限。", "aug": "蛙力千钧（伤害/范围）+ 两栖狂想曲（额外等级）"}, {"name": "力量坦法流", "core": "蛙仔脚蹼 / 无底食道", "effect": "蛙仔脚蹼：每 2 点力量 +1% 蛙力千钧伤害；无底食道：舔死目标永久 +0.5 力量（队长 3 倍）并给 5×力量护盾。", "skill": "主蛙力千钧，副动人之舐", "items": ["强袭胸甲", "巨人之戒", "浩劫巨锤", "血精石", "瑞斯图尔的奉献"], "play": "当力量前排打，舔人开团，越叠越肉，蛙力伤害跟着力量一起涨。", "aug": "蛙力千钧（力量转伤）+ 动人之舐（回复）"}, {"name": "灵呱辅助流", "core": "绝唱乐谱", "effect": "被灵呱一闪伤害打死的敌人会爆炸，对 350 范围造成 50% 剩余伤害。", "skill": "主灵呱一闪，副动人之舐", "items": ["玲珑心", "望远镜", "瑞斯图尔的奉献", "苍洋魔杖"], "play": "灵呱一闪给主 C（技能回响 + 减魔耗），靠主 C 的溢出伤害连锁爆炸，纯辅助打法。", "aug": "灵呱一闪（回响%）+ 大屿灵药（治疗量）"}]}, {"id": "lc", "name": "军团指挥官", "en": "Legion Commander", "wr": 59.2, "pick": 34.6, "role": "前排 · 团队增益", "tier": "T0", "line": "大招让全队蹭永久攻击力，越打越强", "souvenirs": ["古铜军团徽章", "指挥官战号", "焚火烙印", "石堂城护手"], "early": ["速度之靴", "相位鞋", "动力鞋", "吸血面具"], "builds": [{"name": "步兵滚雪球", "core": "指挥官战号", "effect": "大招 1 级可学、上限 +1；大招额外召 3 名无敌步兵，步兵击杀也算大招奖励。", "skill": "优势 → 勇气之霎 → 优势 → 勇气 → 优势 → 6 级大招（有战号就 1 级点）", "items": ["强袭胸甲", "莫尔迪基安的护足", "代达罗斯之殇", "瑞斯图尔的奉献", "撒旦之邪力"], "play": "越早开大越赚，步兵帮你叠永久攻击力、全队共享；滚起来后期一发优势清屏。", "aug": "格斗士（额外等级/攻击力）+ 压倒性优势"}, {"name": "反击站桩流", "core": "石堂城护手", "effect": "攻击 25% 触发勇气之霎且不重置计数；友军攻击也有一半概率触发他们自己的反击。", "skill": "主勇气之霎，副压倒性优势", "items": ["撒旦之邪力", "蝴蝶", "代达罗斯之殇", "强袭胸甲"], "play": "攻速拉满站怪堆里，靠反击 + 吸血赖场，几乎不吃操作。", "aug": "勇气之霎（触发/吸血）+ 强攻"}, {"name": "优势刷屏流", "core": "古铜军团徽章", "effect": "优势范围内的敌人每 3 秒被 25% 强度的优势再打一次；额外 +25% 攻速和魔晶护盾。", "skill": "主压倒性优势，副勇气之霎", "items": ["强袭胸甲", "代达罗斯之殇", "辉耀"], "play": "把怪拉进优势范围，靠自动触发刷伤害，清群最快的一档。", "aug": "压倒性优势（伤害/范围）+ 强攻"}]}, {"id": "veno", "name": "剧毒术士", "en": "Venomancer", "wr": 57.4, "pick": 14.7, "role": "召唤 · 持续", "tier": "T0", "line": "蛇吻给队友加攻速，守卫海清屏", "souvenirs": ["瘴毒之牙", "巢居之瓮", "毒蛇挂坠", "怨血腺体"], "early": ["速度之靴", "静谧之鞋", "奥术鞋"], "builds": [{"name": "瘴气新星流", "core": "瘴毒之牙", "effect": "瘴气作用下的敌人死亡时，在尸体位置炸一圈 500 范围的剧毒新星，并 -15% 魔抗 7 秒。", "skill": "主瘴气，副瘟疫守卫", "items": ["阿哈利姆神杖", "玲珑心", "永恒遗物", "法术棱镜", "希瓦的守护"], "play": "往怪堆里丢瘴气，靠连环爆清屏；怪越密越强，纯法系。", "aug": "瘴气（伤害/持续）+ 恶性瘟疫"}, {"name": "大守卫流", "core": "巢居之瓮", "effect": "施放守卫会吸收 200 内其他守卫，合成 85% 总血/总攻的大守卫并刷新持续时间。", "skill": "主瘟疫守卫", "items": ["阿哈利姆神杖", "卫士胫甲", "辉耀", "玲珑心"], "play": "少而精，一个大守卫顶一片；适合守点、打 Boss 站桩。", "aug": "瘟疫守卫（生命/攻击）+ 蛇吻"}, {"name": "毒刺平 A 辅助流", "core": "毒蛇挂坠", "effect": "蛇吻友军的攻击立刻结算 40% 剩余毒刺伤害；蛇吻还能牺牲自己强驱散。", "skill": "主蛇吻，副毒刺", "items": ["怪蛇之息", "圣斧", "血精石"], "play": "蛇吻给主 C，主 C 每次攻击都帮你引爆毒刺，你只负责挂毒和奶。", "aug": "毒刺（伤害）+ 蛇吻（攻速/治疗）"}, {"name": "肉毒反打流", "core": "怨血腺体", "effect": "恶性瘟疫 1 级可学；2 秒内掉 30% 血就把瘟疫传给攻击者，且瘟疫目标打你 -20% 伤害。", "skill": "主恶性瘟疫", "items": ["希瓦的守护", "血精石", "玲珑心", "黑皇杖"], "play": "故意站前排吃伤害传播瘟疫，越被集火越强。", "aug": "恶性瘟疫（伤害/扩散）+ 毒刺"}]}, {"id": "marci", "name": "玛西", "en": "Marci", "wr": 57.4, "pick": 5.2, "role": "副坦 · 爆发", "tier": "T1", "line": "护卫术共享护盾，能扛能打", "souvenirs": ["搬运工护手", "皇家护卫肩带", "弹跳之靴", "风暴束衣"], "early": ["速度之靴", "相位鞋", "动力鞋", "吸血面具"], "builds": [{"name": "光环护卫流", "core": "皇家护卫肩带", "effect": "护卫术变无目标光环：400 内友军共享你的吸血/攻击力，护盾全队共享且数值 ×175。", "skill": "主护卫术，副回身踢", "items": ["玲珑心", "瑞斯图尔的奉献", "莫尔迪基安的护足", "撒旦之邪力", "蝴蝶"], "play": "团队发动机：站人堆里，全队白嫖吸血 + 攻击力 + 护盾，高难最稳的一套。", "aug": "护卫术（护盾/吸血）+ 回身踢"}, {"name": "怒拳连击流", "core": "风暴束衣 / 弹跳之靴", "effect": "风暴束衣：怒拳破 1 级可学、上限 +1，连技后 +500 移速，脉冲命中减非大招 CD 2 秒；弹跳之靴：回身踢落地送 50% 连技。", "skill": "主怒拳破，副回身踢", "items": ["莫尔迪基安的护足", "代达罗斯之殇", "撒旦之邪力", "银月之晶", "蝴蝶"], "play": "回身踢 → 连技 → 脉冲刷 CD 无限循环，吃操作但爆发最高。", "aug": "怒拳破（攻速/脉冲）+ 回身踢（CD）"}, {"name": "搬运开团流", "core": "搬运工护手", "effect": "过肩摔抓起 250 内所有单位举 4 秒，可一起扔向最远 +600 的位置。", "skill": "主过肩摔", "items": ["阿哈利姆神杖", "黑皇杖", "玲珑心", "风之杖"], "play": "把一片怪抓起来扔进队友 AOE，开团 / 救人两用。", "aug": "过肩摔（伤害/范围）+ 怒拳破"}]}, {"id": "hoodwink", "name": "森海飞霞", "en": "Hoodwink", "wr": 57.2, "pick": 22.6, "role": "灵活 · 远程", "tier": "T1", "line": "机动性最好，一箭穿心打 Boss", "souvenirs": ["强盗之网", "针叶铁蒺藜", "种子连发器", "松鼠瞄准镜"], "early": ["速度之靴", "动力鞋", "加速手套", "水晶剑"], "builds": [{"name": "铁蒺藜风筝流", "core": "针叶铁蒺藜", "effect": "密林奔走立刻种树、每行进 300 距离再种一棵；树向 500 内敌人发爆栗（30% 弹跳）。Sportskeeda 点名的强力件。", "skill": "主密林奔走 + 爆栗出击", "items": ["雷神之锤", "怪蛇之息", "代达罗斯之殇", "蝴蝶", "弩炮"], "play": "别停：一直跑就一直种树，树自动输出，你只管风筝和补爆栗。", "aug": "密林奔走（种树）+ 爆栗出击（弹跳）"}, {"name": "一箭狙击流", "core": "松鼠瞄准镜", "effect": "一箭穿心 1 级可学、上限 +1；一箭杀队长刷新 CD 并永久 +1% 技能增强（每关最多 3%）。", "skill": "主一箭穿心", "items": ["弩炮", "代达罗斯之殇", "怪蛇之息", "玲珑心"], "play": "1 级点一箭，蓄满秒精英/队长，越杀越强；打 Boss 提前卡蓄力。", "aug": "一箭穿心（伤害/蓄力）+ 爆栗出击"}, {"name": "网雷控场流", "core": "强盗之网", "effect": "野地奇袭落地种树 9 秒，每棵树变成每 3 秒自爆一次的网雷。", "skill": "主野地奇袭", "items": ["玲珑心", "法术棱镜", "永恒遗物", "望远镜"], "play": "把怪网在树雷区里，控场 + 持续伤害，团队向。", "aug": "野地奇袭（范围/眩晕）+ 密林奔走"}, {"name": "爆栗平 A 流", "core": "种子连发器", "effect": "攻击有 24% 概率向目标发射爆栗出击。", "skill": "主爆栗出击", "items": ["雷神之锤", "怪蛇之息", "代达罗斯之殇"], "play": "纯平 A，靠高攻速高频触发爆栗，简单粗暴。", "aug": "爆栗出击（伤害/弹跳）+ 猎手旋镖"}]}, {"id": "sniper", "name": "火枪", "en": "Sniper", "wr": 55.2, "pick": 46.8, "role": "远程 C", "tier": "T0", "line": "最热门，站最远伤害最高", "souvenirs": ["弹鼓", "高射炮弹", "短管枪筒", "训练瞄准镜"], "early": ["速度之靴", "动力鞋", "相位鞋", "魔龙枪"], "builds": [{"name": "瞄准站桩流", "core": "弹鼓", "effect": "开瞄准后，每次攻击在剩余持续时间内叠加 +50 攻速。", "skill": "榴霰弹 → 爆头 → 榴霰弹 → 瞄准 → 榴霰弹 → 6 级暗杀", "items": ["怪蛇之息", "雷神之锤", "代达罗斯之殇", "银月之晶", "蝴蝶"], "play": "开瞄准后攻速越打越快，站桩平推；基恩瞄准镜距离越远伤害越高，站最远。", "aug": "瞄准（攻速/距离）+ 爆头（触发）"}, {"name": "榴霰弹清屏流", "core": "高射炮弹", "effect": "榴霰弹效果下死亡的敌人爆炸：325 范围 50% 伤害 + 1 秒眩晕。", "skill": "主榴霰弹", "items": ["法术棱镜", "永恒遗物", "散慧对剑", "怪蛇之息"], "play": "满地榴霰弹，怪死就连锁炸 + 晕，清群最快；打 Boss 一般。", "aug": "榴霰弹（伤害/范围）+ 震荡手雷"}, {"name": "暗杀狙击流", "core": "训练瞄准镜", "effect": "暗杀 1 级可学、穿透 60%；暗杀杀队长永久 +3 敏捷 / +30 伤害 / -5% 前摇（上限 50%）。", "skill": "主暗杀", "items": ["弩炮", "代达罗斯之殇", "银月之晶", "怪蛇之息"], "play": "1 级大招远程点名队长，越杀越强，专治精英。", "aug": "暗杀（伤害/前摇）+ 瞄准"}, {"name": "爆头 AOE 流", "core": "短管枪筒", "effect": "可主动施放爆头：前方 600 锥形内每个敌人吃一发攻击，且必定爆头、减速 ×10。", "skill": "主爆头", "items": ["代达罗斯之殇", "雷神之锤", "银月之晶"], "play": "被怪围时一发锥形清场，攻速装收益最高。", "aug": "爆头（伤害/几率）+ 瞄准"}]}, {"id": "gyro", "name": "飞机", "en": "Gyrocopter", "wr": 54.4, "pick": 40.1, "role": "远程 C", "tier": "T0", "line": "清群最强，侧翼机枪自动输出", "souvenirs": ["飞行员电台", "燃油阵列", "火箭装置", "僚机徽章"], "early": ["速度之靴", "动力鞋", "相位鞋", "吸血面具"], "builds": [{"name": "法系导弹流", "core": "飞行员电台", "early": ["速度之靴", "魔力法杖", "治疗指环"], "effect": "追踪导弹命中后，在目标位置砸一次召唤飞弹（30% 伤害与减速）。国服「法系飞机」的核心。", "skill": "主追踪导弹，副召唤飞弹", "items": ["玲珑心", "法术棱镜", "永恒遗物", "散慧对剑", "希瓦的守护"], "play": "法术循环：导弹→飞弹→导弹，靠减 CD 和法伤加成打持续魔法伤害，和物理飞机完全两种手感。", "aug": "追踪导弹（伤害/眩晕）+ 召唤飞弹"}, {"name": "燃油高射流", "core": "燃油阵列", "effect": "高射火炮前 1 次攻击的每发炮弹留下火焰路径，4 秒内每 0.5 秒造成 50% 攻击力伤害。", "skill": "主高射火炮", "items": ["代达罗斯之殇", "撒旦之邪力", "蝴蝶", "雷神之锤", "黯灭", "莫尔迪基安的护足"], "play": "贴脸开高射，火焰路径铺满地面，物理清群一哥。", "aug": "高射火炮（次数/范围）+ 侧翼机枪"}, {"name": "僚机飞弹流", "core": "僚机徽章", "early": ["速度之靴", "魔力法杖", "治疗指环"], "effect": "召唤飞弹 1 级可学、上限 +1；每波飞弹召一架僚机用火箭弹幕扫场。", "skill": "主召唤飞弹", "items": ["玲珑心", "法术棱镜", "散慧对剑", "永恒遗物"], "play": "1 级大招，飞弹 + 僚机双清屏，适合守点关。", "aug": "召唤飞弹（伤害/次数）+ 火箭弹幕"}]}, {"id": "timber", "name": "伐木机", "en": "Timbersaw", "wr": 55.6, "pick": 23.9, "role": "法系前排", "tier": "T1", "line": "活性护甲越打越肉", "souvenirs": ["带刺护板", "生命锯链", "扭曲锯刃", "旋风装置"], "early": ["速度之靴", "奥术鞋", "慧光"], "builds": [{"name": "护甲飞轮流", "core": "带刺护板", "effect": "每 10 层活性护甲生成一个环绕你的迷你锯齿飞轮，造成飞轮 50% 的纯粹伤害。", "skill": "死亡旋风 → 活性护甲 → 死亡旋风 → 活性护甲 → 死亡旋风 → 6 级飞轮", "items": ["卫士胫甲", "希瓦的守护", "赤红甲", "强袭胸甲", "玲珑心"], "play": "叠满活性护甲 = 身上挂好几个飞轮，站怪堆里转，越挨打越强。", "aug": "活性护甲（层数/护甲）+ 锯齿飞轮（伤害）"}, {"name": "双飞轮流", "core": "扭曲锯刃", "effect": "锯齿飞轮 1 级可学、上限 +1，并额外送一个沿弧线飞行的第二飞轮。", "skill": "主锯齿飞轮", "items": ["阿哈利姆神杖", "玲珑心", "血精石", "法术棱镜"], "play": "1 级点飞轮，两个轮子清屏，法系爆发最高。", "aug": "锯齿飞轮（伤害/范围）+ 死亡旋风（CD）"}, {"name": "辅助锯链流", "core": "生命锯链", "effect": "锯链可连友军，拉过去并给友军满层活性护甲 + 100% 锯链伤害的护盾。", "skill": "主伐木锯链", "items": ["卫士胫甲", "赤红甲", "洞察烟斗", "圣化护服", "阿哈利姆神杖"], "play": "把前排的护甲/护盾拉满，团队向。", "aug": "伐木锯链（CD/距离）+ 活性护甲"}]}, {"id": "void", "name": "虚无之灵", "en": "Void Spirit", "wr": 52.7, "pick": 9.0, "role": "灵活 · 法系", "tier": "T2", "line": "国服「紫猫」，上限高下限低", "souvenirs": ["以太回响", "跨维度之刃", "回荡手套", "裂隙急救包"], "early": ["阿哈利姆魔晶", "卫士胫甲"], "builds": [{"name": "护盾攻速流", "core": "回荡手套", "effect": "共鸣脉冲护盾存在期间，获得等同 50% 护盾值的攻速。", "skill": "主共鸣脉冲，副残阴", "items": ["玲珑心", "血精石", "撒旦之邪力", "蝴蝶", "卫士胫甲"], "play": "先手开盾吸收伤害→攻速暴涨→站桩输出，又能扛又能打。", "aug": "共鸣脉冲（护盾/伤害）+ 异化（CD）"}, {"name": "残阴控场流", "core": "以太回响", "effect": "每次传送在起点和终点各留一个残阴，拥有 70% 伤害与牵引持续时间。", "skill": "主残阴", "items": ["阿哈利姆魔晶", "玲珑心", "法术棱镜", "永恒遗物", "魔鬼意志"], "play": "太虚之径 / 异化到处留残阴，控场 + 法伤，操作上限最高。", "aug": "残阴（伤害/牵引）+ 太虚之径"}, {"name": "太虚爆发流", "core": "跨维度之刃", "effect": "太虚之径 1 级可学、上限 +1；施放后下次攻击在 700 距离内分裂并标记途经敌人。", "skill": "主太虚之径", "items": ["圣斧", "血精石", "玲珑心", "蝴蝶"], "play": "1 级太虚，切入人群一发分裂标记，靠法伤装收割。", "aug": "太虚之径（伤害/距离）+ 异化"}]}, {"id": "snapfire", "name": "电炎绝手", "en": "Snapfire", "wr": 54.8, "pick": 7.8, "role": "法系 · 功能", "tier": "T1", "line": "国服「老奶奶」，铁手流很火", "souvenirs": ["自动火炮", "龙炎炮弹", "散射铁手", "翻糖饼干"], "early": ["阿哈利姆魔晶", "散慧对剑"], "builds": [{"name": "铁手扫射流", "core": "散射铁手", "early": ["速度之靴", "动力鞋", "水晶剑", "吸血面具"], "effect": "霹雳铁手的攻击额外攻击 2 个敌人。铁手每发 = 固定伤害 + 75% 攻击力，但持续期间攻击间隔固定 1 秒——吃攻击力 / 暴击 / 减甲，不吃攻速。", "skill": "主霹雳铁手", "items": ["代达罗斯之殇", "守卫之眼", "撒旦之邪力", "骑士剑", "弩炮"], "play": "站地图中间开铁手轰。先大炮（暴击）再守卫之眼（减甲），别买攻速装（深渊便鞋这类对铁手完全没用），也别为铁手出 A 杖。", "aug": "霹雳铁手（次数/伤害）+ 猎枪"}, {"name": "自动火炮流", "core": "自动火炮", "early": ["速度之靴", "魔力法杖", "治疗指环"], "effect": "蜥蜴绝吻 1 级可学、上限 +1；开大期间每秒对 450 内最近敌人自动放电光石火——自动施放吃的是电光石火自己的等级。", "skill": "1 级点蜥蜴绝吻 → 主电光石火 → 有大点大 → 副龙炎饼干", "items": ["玲珑心", "法术棱镜", "永恒遗物", "散慧对剑", "血精石"], "play": "先找好角度再开大，5.5 秒里每秒自动电光石火；靠玲珑心 + 法术棱镜把大招压到 30 秒左右循环。A 杖对电炎绝手没有技能升级，这套别出。", "aug": "蜥蜴绝吻（伤害/火团）+ 电光石火"}, {"name": "饼干辅助流", "core": "翻糖饼干", "early": ["速度之靴", "阿哈利姆魔晶"], "effect": "龙炎饼干治疗量等于撞击伤害；落地后目标 +40% 移速 2 秒。", "skill": "主龙炎饼干", "items": ["阿哈利姆魔晶", "双蛇杖", "风之杖", "苍洋魔杖"], "play": "魔晶升级龙炎饼干：治疗目标并朝落点打出 40% 冲击伤害的蜥蜴绝吻；给主 C 喂饼干位移 + 奶。", "aug": "龙炎饼干（治疗/伤害）+ 电光石火"}]}, {"id": "troll", "name": "巨魔战将", "en": "Troll Warlord", "wr": 54.2, "pick": 15.0, "role": "物理 C", "tier": "T1", "line": "国服「龙卷风」，单体 Boss 杀手", "souvenirs": ["狂战士器具", "迷幻盐", "狂暴乐队", "飞斧戏法"], "early": ["阿哈利姆魔晶", "猎鹰战刃"], "builds": [{"name": "无限飞斧流", "core": "虚无之矛 + 邪恶之颚", "early": ["速度之靴", "圆环", "力量手套"], "effect": "虚无之矛：不再拥有魔法，技能改为消耗 2 倍蓝量的生命，并获得 3% 力量的生命恢复；邪恶之颚：18% 吸血，击杀永久叠最大生命。", "skill": "主旋风飞斧，有大点大；常驻近战形态，远程斧只用来减速 / 驱散", "items": ["阿哈利姆神杖", "法术棱镜", "臂甲", "Eul的神圣法杖", "精灵外衣"], "play": "神杖 + 法术棱镜 + 堆满飞斧冷却强化（实战 -97.8%）→ 飞斧近乎无 CD；靠虚无之矛免蓝、邪恶之颚叠血续航。疯魔 3 实测：总伤 265 万、首领伤害 38.2 万（全队 88%）。", "aug": "旋风飞斧（近战/远程）冷却 > 飞斧伤害 > 额外等级；同一词条多件叠加"}, {"name": "大招流", "core": "迷幻盐", "effect": "战斗专注 1 级可学、上限 +1；专注期间击杀延长 0.1 秒（队长/首领 2 秒）。", "skill": "主战斗专注", "items": ["代达罗斯之殇", "撒旦之邪力", "蝴蝶", "银月之晶", "莫尔迪基安的护足"], "play": "1 级大招，开专注杀人不断延长，站桩单体秒 Boss。", "aug": "战斗专注（攻速/吸血）+ 热血战魂"}, {"name": "战魂流", "core": "狂暴乐队", "effect": "切换目标保留 50% 热血战魂层数；目标死亡时每层对随机敌人打一发 50% 远程攻击。", "skill": "主热血战魂", "items": ["雷神之锤", "怪蛇之息", "代达罗斯之殇"], "play": "频繁切目标保留攻速，清群时靠战魂弹射，适合小怪海。", "aug": "热血战魂（攻速/层数）+ 狂战士之怒"}]}, {"id": "invoker", "new": true, "name": "祈求者", "en": "Invoker", "wr": null, "pick": null, "role": "法系核心", "tier": "NEW", "line": "12-10 新开放：十技能法核，靠元素等级和纪念品改技能", "souvenirs": ["盖斯特的聚焦透镜", "塞卓昂的四重碎片", "塔拉克的三重天球", "布鲁冯特之金辉光环", "邪阳之镜"], "early": ["速度之靴", "魔力法杖", "回复戒指"], "builds": [{"name": "陨石流", "core": "塔拉克的三重天球", "effect": "混沌陨石在原本之外额外召唤 2 颗陨石（共 3 颗）。", "skill": "主火副雷，6 级祈唤；优先混沌陨石 / 超震声波", "items": ["阿哈利姆神杖", "玲珑心", "法术棱镜", "血精石", "希瓦的守护"], "play": "陨石铺满地面，声波把人推回陨石里；火雷等级越高伤害越夸张。", "aug": "混沌陨石（伤害/范围）+ 超震声波"}, {"name": "阳炎流", "core": "邪阳之镜", "effect": "施放阳炎冲击时在自身位置同时触发一次；两处落地后把范围内单位传送到另一处，并冰冻 3 秒。", "skill": "主火，副冰（寒冰之墙 / 急速冷却）", "items": ["阿哈利姆神杖", "玲珑心", "永恒遗物", "法术棱镜", "风之杖"], "play": "双击阳炎触发毁天灭地，靠传送把敌人拉进雷区；站桩爆发最高的一套。", "aug": "阳炎冲击（伤害）+ 寒冰之墙"}, {"name": "急速冷却流", "core": "塞卓昂的四重碎片", "effect": "急速冷却冻结主目标时，4 根冰锥向外飞 800 距离造成 80% 冻结伤害；目标阵亡则弹跳到最近敌人。", "skill": "主冰副雷", "items": ["玲珑心", "法术棱镜", "希瓦的守护", "血精石", "风之杖"], "play": "冰系控制链：急速冷却 + 冰墙 + 幽灵漫步，冰锥负责清群。", "aug": "急速冷却（冻结频率）+ 寒冰之墙"}]}, {"id": "arc_warden", "new": true, "name": "天穹守望者", "en": "Arc Warden", "wr": null, "pick": null, "role": "物理 / 分身", "tier": "NEW", "line": "12-10 新开放：双雄分身，双份物品双份输出", "souvenirs": ["调谐核心", "爆火幽魂", "双倍泡泡", "乱流电容器"], "early": ["速度之靴", "欢欣之刃", "短棍"], "builds": [{"name": "双雄流", "core": "调谐核心", "effect": "风暴双雄 1 级可学、上限 +1；分身不再有任何惩罚，持续时间 +6 秒。", "skill": "主磁场副乱流，有大点大", "items": ["雷神之锤", "怪蛇之息", "代达罗斯之殇", "蝴蝶", "斯嘉蒂之眼"], "play": "分身继承全部物品，两个本体一起打；分身技能/物品 CD 独立，等于双倍输出。", "aug": "风暴双雄 + 磁场"}, {"name": "磁场攻速流", "core": "双倍泡泡", "effect": "磁场拥有 2 点能量，攻速加成可以叠加并且无视攻速上限。", "skill": "主磁场副闪光幽魂", "items": ["雷神之锤", "怪蛇之息", "代达罗斯之殇", "蝴蝶", "撒旦之邪力"], "play": "磁场叠满攻速站桩，怪蛇分裂 + 雷神链电清群。", "aug": "磁场（攻速/范围）+ 闪光幽魂"}, {"name": "幽魂流", "core": "爆火幽魂", "effect": "闪光幽魂变为被动：每攻击 3 次就向另一个敌人发射一发闪光幽魂。", "skill": "主闪光幽魂副磁场", "items": ["雷神之锤", "怪蛇之息", "代达罗斯之殇", "蝴蝶", "血棘"], "play": "平 A 自动铺幽魂，清群和打 Boss 都不用手动放技能。", "aug": "闪光幽魂 + 乱流"}]}, {"id": "dazzle", "new": true, "name": "戴泽", "en": "Dazzle", "wr": null, "pick": null, "role": "辅助 / 治疗", "tier": "NEW", "line": "12-10 新开放：编织叠甲，暗影波奶全队", "souvenirs": ["德尊护符", "掘墓人斗篷", "咒术兰华", "虚无徽记"], "early": ["速度之靴", "空灵挂件", "恢复头巾"], "builds": [{"name": "编织暗影波流", "core": "德尊护符", "effect": "暗影波治疗友军时，额外给等于编织层数 ×10 的物理护盾，持续 6 秒。", "skill": "主暗影波，副剧毒之触；编织被动优先", "items": ["阿哈利姆神杖", "玲珑心", "卫士胫甲", "永恒遗物", "双蛇杖"], "play": "编织叠满后暗影波一口奶 + 一层物理盾，团队续航核心；A 杖后暗影波还能打敌人。", "aug": "暗影波（治疗/伤害）+ 编织"}, {"name": "虚无投影流", "core": "虚无徽记", "effect": "虚无投影 1 级可学、上限 +1；灵魂获得 +50 攻速，攻击会治疗身体（20% 伤害）。", "skill": "1 级点虚无投影，主剧毒之触", "items": ["玲珑心", "银月之晶", "代达罗斯之殇", "黯灭", "飓风长戟"], "play": "灵魂形态远程输出 + 奶，身体隐形且减伤；被打就收回灵魂。", "aug": "虚无投影 + 剧毒之触"}, {"name": "剧毒平 A 流", "core": "咒术兰华", "effect": "攻击剧毒之触目标有 25% 造成额外 100 物理伤害，并重新施加/扩散剧毒之触和编织。", "skill": "主剧毒之触，副薄葬", "items": ["银月之晶", "代达罗斯之殇", "黯灭", "金箍棒", "飓风长戟"], "play": "平 A 挂毒 + 扩散，配合编织削甲，越打越疼。", "aug": "剧毒之触 + 薄葬"}]}, {"id": "spirit_breaker", "new": true, "name": "裂魂人", "en": "Spirit Breaker", "wr": null, "pick": null, "role": "先手 / 前排", "tier": "NEW", "line": "12-10 新开放：全图冲刺，重击连锁", "souvenirs": ["狂乱哨声", "沉重骰子", "统帅华服", "位面转移护手"], "early": ["速度之靴", "护腕", "力量腰带"], "builds": [{"name": "冲刺连击流", "core": "狂乱哨声", "effect": "冲刺到达后，只要蓝够就自动再冲最远的敌人，最多额外 2 次；每次额外冲刺 +25 移速。", "skill": "主暗影冲刺，副巨力重击", "items": ["莫尔迪基安的护足", "强袭胸甲", "瑞斯图尔的奉献", "浩劫巨锤", "三叉戟"], "play": "一次团战连冲三个人，每次都带重击；移速越高重击伤害越高。", "aug": "暗影冲刺 + 巨力重击"}, {"name": "重击连锁流", "core": "沉重骰子", "effect": "巨力重击结束时有 60% 概率再次重击同目标，可以无限连锁。", "skill": "主巨力重击，副威吓", "items": ["莫尔迪基安的护足", "强袭胸甲", "辉耀", "三叉戟", "赤红甲"], "play": "堆移速和攻速，靠连锁重击把单目标控到死。", "aug": "巨力重击 + 威吓"}, {"name": "威吓克隆流", "core": "统帅华服", "effect": "威吓期间每移动 600 距离留下一个灵魂克隆体，敌人靠近时对 400 范围造成 50% 重击。", "skill": "主威吓，副暗影冲刺", "items": ["莫尔迪基安的护足", "玲珑心", "强袭胸甲", "风之杖", "瑞斯图尔的奉献"], "play": "开威吓绕场跑，满地留雷；团战里等于多出好几个控制点。", "aug": "威吓 + 神行太保"}]}, {"id": "ursa", "new": true, "name": "熊战士", "en": "Ursa", "wr": null, "pick": null, "role": "物理核心", "tier": "NEW", "line": "12-10 新开放：叠怒意，贴脸撕碎", "souvenirs": ["熊童军肩带", "脏脏利爪", "横行之爪", "利爪撕碎者"], "early": ["速度之靴", "欢欣之刃", "攻击之爪"], "builds": [{"name": "震地流", "core": "脏脏利爪", "effect": "震撼大地对每个命中敌人施加 1 层怒意，并造成等额怒意额外伤害的魔法伤害；震撼大地有 30% 技能吸血。", "skill": "主震撼大地，副怒意狂击", "items": ["莫尔迪基安的护足", "怪蛇之息", "代达罗斯之殇", "撒旦之邪力", "斯嘉蒂之眼"], "play": "跳踩叠层 + 回血，贴脸平 A 收割；打 Boss 叠满 6 层再开大。", "aug": "震撼大地 + 怒意狂击"}, {"name": "激怒流", "core": "横行之爪", "effect": "激怒 1 级可学、上限 +1；激怒期间每秒自动在脚下放一次震撼大地（不耗蓝）。", "skill": "1 级点激怒，主怒意狂击", "items": ["莫尔迪基安的护足", "撒旦之邪力", "蝴蝶", "代达罗斯之殇", "银月之晶"], "play": "开激怒免控 + 自动震地，站桩不用操作。", "aug": "激怒 + 怒意狂击"}, {"name": "熊崽流", "core": "熊童军肩带", "effect": "可主动施放怒意狂击（50 蓝 / 20 秒 CD），召唤 3 只无敌熊崽，攻击并施加 35% 怒意。", "skill": "主怒意狂击，副超强力量", "items": ["莫尔迪基安的护足", "怪蛇之息", "雷神之锤", "撒旦之邪力", "银月之晶"], "play": "熊崽帮你叠层，本体负责收人头。", "aug": "怒意狂击 + 超强力量"}]}, {"id": "oracle", "new": true, "name": "神谕者", "en": "Oracle", "wr": null, "pick": null, "role": "辅助 / 保人", "tier": "NEW", "line": "12-10 新开放：保人天花板，涤罪之焰连发", "souvenirs": ["虚妄先知的手稿", "命运纺织者的丝线", "织焰者的火花", "命运之轮"], "early": ["速度之靴", "魔力法杖", "回复戒指"], "builds": [{"name": "火花流", "core": "织焰者的火花", "effect": "每当神谕者施放其他技能，还会额外施放 100% 威力的涤罪之焰。", "skill": "主涤罪之焰，副气运之末", "items": ["玲珑心", "阿哈利姆神杖", "卫士胫甲", "血精石", "永恒遗物"], "play": "每个技能都带一发火，连招爆发极高；奶量也跟着涨。", "aug": "涤罪之焰 + 气运之末"}, {"name": "手稿流", "core": "虚妄先知的手稿", "effect": "虚妄之诺结束、或友方英雄复活后，获得 15% 移速 +20% 伤害，持续到关卡结束，可叠加；神谕者 1.5 倍。", "skill": "主虚妄之诺，副命运敕令", "items": ["玲珑心", "卫士胫甲", "苍洋魔杖", "风之杖", "血精石"], "play": "保人 + 叠增伤，越打到后面越强。", "aug": "虚妄之诺 + 命运敕令"}, {"name": "气运流", "core": "命运之轮", "effect": "气运之末有 30% 概率致命一击，对所有命中敌人造成 350% 伤害。", "skill": "主气运之末，副天命之雨", "items": ["玲珑心", "法术棱镜", "永恒遗物", "血精石", "希瓦的守护"], "play": "蓄满气运之末打爆发，平时用天命之雨奶和消耗。", "aug": "气运之末 + 天命之雨"}]}, {"id": "kotl", "new": true, "name": "光之守卫", "en": "Keeper of the Light", "wr": null, "pick": null, "role": "辅助 / 法系", "tier": "NEW", "line": "12-10 新开放：蓄力冲击波，灵魂形态奶全队", "souvenirs": ["天界鞍座", "念珠", "神圣法衣", "巫师法杖"], "early": ["速度之靴", "魔力法杖", "回复戒指"], "builds": [{"name": "冲击波流", "core": "天界鞍座", "effect": "被冲击波击中的敌人会附加炎阳之缚，持续 4 秒。", "skill": "主冲击波，副查克拉魔法", "items": ["玲珑心", "卫士胫甲", "血精石", "法术棱镜", "希瓦的守护"], "play": "蓄满冲击波扫一条线，附带削魔抗 + 减速，队友法系跟着吃收益。", "aug": "冲击波 + 炎阳之缚"}, {"name": "灵魂形态流", "core": "巫师法杖", "effect": "灵魂形态 1 级可学、上限 +1；期间 1200 范围友军获得 15% 生命恢复提升。", "skill": "1 级点灵魂形态，主冲击波", "items": ["玲珑心", "卫士胫甲", "血精石", "风之杖", "瑞斯图尔的奉献"], "play": "灵魂形态下冲击波由灵魂施放还能奶人，团队续航核心。", "aug": "灵魂形态 + 冲击波"}, {"name": "致盲辅助流", "core": "神圣法衣", "effect": "致盲之光让范围内的友军获得与致盲丢失率相同的闪避，持续时间为减益的 200%。", "skill": "主致盲之光，副查克拉魔法", "items": ["卫士胫甲", "洞察烟斗", "圣化护服", "苍洋魔杖", "玲珑心"], "play": "致盲保排 + 查克拉给队友刷 CD，纯功能位。", "aug": "致盲之光 + 查克拉魔法"}]}, {"id": "windrunner", "new": true, "name": "风行者", "en": "Windranger", "wr": null, "pick": null, "role": "物理 / 灵活", "tier": "NEW", "line": "12-10 新开放：强力击越打越痛，集中火力扫场", "souvenirs": ["巨兽之筋", "带刃箭羽", "散射棱镜", "晴风细绳"], "early": ["速度之靴", "欢欣之刃", "攻击之爪"], "builds": [{"name": "强力击流", "core": "巨兽之筋", "effect": "强力击每击杀一个非英雄单位永久 +1 伤害；精英/队长/首领在击中后 4 秒内阵亡则 +5。", "skill": "主强力击，副风行", "items": ["弩炮", "玲珑心", "法术棱镜", "代达罗斯之殇", "三叉戟"], "play": "前期用强力击补刀叠永久伤害，后期一箭清屏。", "aug": "强力击（伤害/蓄力）+ 束缚击"}, {"name": "集中火力流", "core": "散射棱镜", "effect": "集中火力可对自身施放变成旋风，攻击自身 +150 范围内的随机敌人，每 4 箭才命中同一人，英雄优先。", "skill": "主集中火力，副风行", "items": ["雷神之锤", "怪蛇之息", "代达罗斯之殇", "银月之晶", "斯嘉蒂之眼"], "play": "开旋风站桩扫场，清群效率极高；打单体 Boss 反而一般。", "aug": "集中火力 + 风行"}, {"name": "风行光环流", "core": "带刃箭羽", "effect": "风行变成 400 范围光环，友军闪避攻击时她会回敬一箭（60% 攻击伤害 + 攻击特效）。", "skill": "主风行，副束缚击", "items": ["飓风长戟", "玲珑心", "银月之晶", "代达罗斯之殇", "风之杖"], "play": "团队闪避 + 反击，辅助向；配合高闪避阵容很强。", "aug": "风行 + 一路顺风"}]}, {"id": "mars", "new": true, "name": "玛尔斯", "en": "Mars", "wr": null, "pick": null, "role": "前排 / 先手", "tier": "NEW", "line": "12-10 新开放：竞技场框人，谴戒双拍", "souvenirs": ["猎枪", "大角斗场", "军团战旗", "全面谴戒"], "early": ["速度之靴", "护腕", "锁子甲"], "builds": [{"name": "竞技场流", "core": "大角斗场", "effect": "热血竞技场升起 2 道同心圆墙，每道墙有独立长矛，站在每一道墙内的加成都会叠加。", "skill": "主热血竞技场，副战神迅矛", "items": ["阿哈利姆神杖", "强袭胸甲", "莫尔迪基安的护足", "瑞斯图尔的奉献", "赤红甲"], "play": "把人框进双层竞技场，墙内回血 + 长矛消耗；A 杖还能减 CD、加持续时间。", "aug": "热血竞技场 + 护身甲盾"}, {"name": "谴戒流", "core": "全面谴戒", "effect": "神之谴戒会闪烁到目标位置，并同时在前后各释放一次，敌人被额外击退。", "skill": "主神之谴戒，副战神迅矛", "items": ["莫尔迪基安的护足", "撒旦之邪力", "散夜对剑", "强袭胸甲", "辉耀"], "play": "跳脸双拍，按攻击力暴击；适合打物理队。", "aug": "神之谴戒 + 战神迅矛"}, {"name": "士兵流", "core": "军团战旗", "effect": "护身甲盾生效期间，4 名无敌士兵与玛尔斯结阵移动，每次攻击造成攻击力 +75 并击退减速。", "skill": "主护身甲盾，副神之谴戒", "items": ["阿哈利姆神杖", "强袭胸甲", "莫尔迪基安的护足", "撒旦之邪力", "瑞斯图尔的奉献"], "play": "开盾推进，士兵帮你打；A 杖让护身甲盾也出士兵，双倍人海。", "aug": "护身甲盾 + 无畏"}]}, {"id": "muerta", "name": "琼英碧灵", "en": "Muerta", "wr": 56.0, "pick": 19.7, "role": "物理 / 法系 C", "tier": "T1", "line": "神枪双发，越界转魔法伤害", "souvenirs": ["神枪手燧发枪", "无休舞台", "亡魂护符", "越界行者之衣"], "early": ["速度之靴", "欢欣之刃", "攻击之爪"], "builds": [{"name": "神枪流", "core": "神枪手燧发枪", "effect": "神枪在手触发时，主射击和副射击都会像弹无虚发一样继续跳弹，对路径敌人造成 25% 弹无虚发伤害。", "skill": "主神枪在手，副弹无虚发", "items": ["怪蛇之息", "代达罗斯之殇", "雷神之锤", "慧夜对剑", "亲王短刀"], "play": "清群最强，但打 boss 偏弱：木偶王 65 甲，物理伤害只剩约 20%。", "aug": "神枪在手（触发）+ 弹无虚发"}, {"name": "唤魂流", "core": "亡魂护符", "effect": "唤魂不再成环，亡魂变成无敌幽魂追击敌人，每 2.25 秒攻击一次，附带沉默和减速。", "skill": "主唤魂，副幽魂爆弹", "items": ["玲珑心", "阿哈利姆神杖", "法术棱镜", "永恒遗物", "血精石"], "play": "亡魂是魔法伤害，打 boss 中等；亡魂护符让幽魂追着咬，适合 boss 会走位的场合。", "aug": "唤魂（伤害/数量）+ 幽魂爆弹"}, {"name": "越界流", "core": "越界行者之衣", "effect": "越界 1 级可学、上限 +1；期间 +20% 移速和飞行，击杀延长持续时间（队长/首领 +2 秒）。", "skill": "1 级点越界，主弹无虚发", "items": ["圣斧", "慧夜对剑", "玲珑心", "永恒遗物", "弩炮"], "play": "打 boss 最强：越界把攻击转成魔法，绕开木偶王 65 甲；幽魂爆弹再给 20% 魔法易伤。", "aug": "越界（持续/技能增强）+ 幽魂爆弹"}]}, {"id": "techies", "name": "工程师", "en": "Techies", "wr": null, "pick": null, "role": "法系 / 控制", "tier": "NEW", "line": "12-10 后可选：地雷阵 + 自爆", "souvenirs": ["爆炸性军械", "集束电荷", "医疗弹簧", "备用线圈"], "early": ["速度之靴", "魔力法杖", "回复戒指"], "builds": [{"name": "感应地雷流", "core": "爆炸性军械", "effect": "感应地雷 1 级可学、上限 +1；走到自己地雷 50 范围内会立即引爆并把工程师向前弹 450，爆炸范围 100%、击退 350。", "skill": "主感应地雷，副粘性炸弹", "items": ["玲珑心", "法术棱镜", "永恒遗物", "血精石", "卫士胫甲"], "play": "满地埋雷，踩雷弹射自己当位移；清群和守点都强。", "aug": "感应地雷 + 粘性炸弹"}, {"name": "粘性炸弹流", "core": "集束电荷", "effect": "粘性炸弹爆炸时额外释放 2 颗炸弹，每颗伤害降低 50%。", "skill": "主粘性炸弹，副爆破起飞", "items": ["玲珑心", "永恒遗物", "法术棱镜", "希瓦的守护", "血精石"], "play": "往人堆丢炸弹，三连爆；配合爆破起飞进场。", "aug": "粘性炸弹 + 爆破起飞！"}, {"name": "线圈流", "core": "备用线圈", "effect": "活性电击爆炸范围 +200，每秒电击范围内敌人；还能对地面放特斯拉线圈，持续翻倍且结束时爆炸。", "skill": "主活性电击，副爆破起飞", "items": ["玲珑心", "卫士胫甲", "血精石", "风之杖", "希瓦的守护"], "play": "给前排套电，敌人一打就被缴械；线圈放路口守点。", "aug": "活性电击 + 爆破起飞！"}]}, {"id": "kez", "name": "凯", "en": "Kez", "wr": 50.2, "pick": 6.2, "role": "物理 C", "tier": "T2", "line": "双武器切换，长刀叠流血、双钗招架", "souvenirs": ["能手之爪", "克洛的老伙计", "共鸣打刀", "隼影护符"], "early": ["速度之靴", "欢欣之刃", "攻击之爪"], "builds": [{"name": "长刀流", "core": "共鸣打刀", "effect": "回音重斩宽度 +10；每次回音重斩后，一半间隔会从起始位置再向后斩出一道回音。", "skill": "主回音重斩，副影武长刀", "items": ["莫尔迪基安的护足", "代达罗斯之殇", "撒旦之邪力", "蝴蝶", "三叉戟"], "play": "长刀形态叠流血 + 双段回音，贴脸爆发高；怕控就切双钗。", "aug": "回音重斩 + 影武长刀"}, {"name": "招架流", "core": "能手之爪", "effect": "翔影之钗可以招架任何类型的伤害；触发招架标记的攻击有 50% 吸血。", "skill": "主翔影之钗，副利爪飞掷", "items": ["莫尔迪基安的护足", "代达罗斯之殇", "撒旦之邪力", "银月之晶", "蝴蝶"], "play": "开招架挡伤害，标记后必定暴击；近战对拼很强。", "aug": "翔影之钗 + 利爪飞掷"}, {"name": "猛禽流", "core": "克洛的老伙计", "effect": "制敌爪钩 100% 吸血，并在起点/每 250 距离/落点留下镜像，1 秒后各放一次 25% 的猛禽之舞打击。", "skill": "主制敌爪钩，副猛禽之舞", "items": ["阿哈利姆神杖", "莫尔迪基安的护足", "代达罗斯之殇", "撒旦之邪力", "蝴蝶"], "play": "钩子进场带一串镜像打击，A 杖让切武器不打断连招。", "aug": "制敌爪钩 + 猛禽之舞"}]}, {"id": "mirana", "name": "米拉娜", "en": "Mirana", "wr": 57.1, "pick": 6.2, "role": "灵活 / 远程", "tier": "T1", "line": "月神箭开团，群星铺场", "souvenirs": ["月光箭羽", "月行者鞍座", "唤星者之视", "旭日箭袋"], "early": ["速度之靴", "欢欣之刃", "攻击之爪"], "builds": [{"name": "月神箭流", "core": "月光箭羽", "effect": "月神箭击杀队长或首领，永久 +2% 月神箭伤害。", "skill": "主月神箭，副跳跃", "items": ["阿哈利姆神杖", "弩炮", "玲珑心", "法术棱镜", "三叉戟"], "play": "远程蓄箭开团，越杀越痛；A 杖让箭途中放群星。", "aug": "月神箭 + 群星风暴"}, {"name": "群星流", "core": "唤星者之视", "effect": "群星风暴变持续施法，可对 800 范围目标区域放，每 0.25 秒一颗流星，最多 4 秒。", "skill": "主群星风暴，副月神箭", "items": ["玲珑心", "永恒遗物", "法术棱镜", "阿哈利姆神杖", "风之杖"], "play": "站桩引导群星清屏，靠减 CD 循环。", "aug": "群星风暴 + 月神箭"}, {"name": "太阳金辉流", "core": "旭日箭袋", "effect": "太阳金辉 1 级可学、上限 +1；期间米拉娜和友军攻击附带 50% 天界箭袋的魔法伤害。", "skill": "1 级点大招，主天界箭袋", "items": ["怪蛇之息", "雷神之锤", "代达罗斯之殇", "银月之晶", "三叉戟"], "play": "开大给全队加攻速，自己平 A 带魔法伤害。", "aug": "太阳金辉 + 天界箭袋"}]}, {"id": "lina", "name": "莉娜", "en": "Lina", "wr": 53.5, "pick": 38.2, "role": "法系 C", "tier": "T1", "line": "技能连发，慢热烧灼", "souvenirs": ["最亮核心", "龙翼", "隐燃之魂", "碎裂之矢"], "early": ["速度之靴", "魔力法杖", "法师长袍"], "builds": [{"name": "神灭斩流", "core": "碎裂之矢", "effect": "神灭斩 1 级可学、上限 +1；额外 +200 伤害，并向锥形内血量最高敌人再发 2 道光束。", "skill": "1 级点神灭斩，主龙破斩", "items": ["玲珑心", "法术棱镜", "永恒遗物", "血精石", "风之杖"], "play": "1 级大招秒人，靠减 CD 反复斩；A 杖对她无效，别出。", "aug": "神灭斩 + 龙破斩"}, {"name": "光击阵流", "core": "最亮核心", "effect": "光击阵落下时向攻击距离内最近敌人发射 5 个火球，每个火球攻击途经的所有敌人。", "skill": "主光击阵，副龙破斩", "items": ["玲珑心", "永恒遗物", "法术棱镜", "血精石", "缚灵索"], "play": "光击阵先手，火球扫一片；配合慢热灼烧。", "aug": "光击阵 + 龙破斩"}, {"name": "慢热流", "core": "隐燃之魂", "effect": "莉娜的攻击按伤害施加慢热，每层炽魂 +3% 威力。", "skill": "主炽魂，副龙破斩", "items": ["怪蛇之息", "代达罗斯之殇", "雷神之锤", "银月之晶", "慧夜对剑"], "play": "平 A 叠炽魂 + 慢热，物理法系混合。", "aug": "慢热 + 炽魂"}]}, {"id": "crystal_maiden", "name": "水晶室女", "en": "Crystal Maiden", "wr": 49.5, "pick": 19.0, "role": "辅助 / 法系", "tier": "T2", "line": "极寒领域站桩，冰封单点", "souvenirs": ["北极外套", "极寒手杖", "霜冻吊坠", "微型冰屋"], "early": ["速度之靴", "魔力法杖", "贤者面罩"], "builds": [{"name": "极寒领域流", "core": "北极外套", "effect": "极寒领域 1 级可学、上限 +1；变成 800 施法距离的点目标技能，右键可让领域以 400 速度移动。", "skill": "1 级点极寒领域，主冰霜新星", "items": ["玲珑心", "阿哈利姆神杖", "法术棱镜", "血精石", "希瓦的守护"], "play": "把领域丢在怪堆/路口，自己站里面；A 杖让领域期间能移动施法。", "aug": "极寒领域 + 冰霜新星"}, {"name": "冰封流", "core": "微型冰屋", "effect": "冰封禁制持续时间 +1 秒，可对自身/友军施放：治疗 30% 伤害，攻击目标的敌人被冰封 50% 时长。", "skill": "主冰封禁制，副冰霜新星", "items": ["玲珑心", "卫士胫甲", "血精石", "风之杖", "苍洋魔杖"], "play": "单点锁人 + 给队友套冰当保命。", "aug": "冰封禁制 + 极寒领域"}, {"name": "冰霜新星流", "core": "霜冻吊坠", "effect": "冰霜新星全地图施法距离；范围内友军获得本次施法的冰川护体 + 50% 伤害的护盾。", "skill": "主冰霜新星，副奥术光环", "items": ["玲珑心", "永恒遗物", "法术棱镜", "血精石", "希瓦的守护"], "play": "全图支援，给队友套盾；清线也快。", "aug": "冰霜新星 + 奥术光环"}]}, {"id": "kunkka", "name": "昆卡", "en": "Kunkka", "wr": 54.6, "pick": 31.3, "role": "前排 / 法系", "tier": "T1", "line": "船油加护，潮汐使者分裂", "souvenirs": ["船长舵轮", "铁帆弯刀", "深海之足", "小船"], "early": ["速度之靴", "锁子甲", "攻击之爪"], "builds": [{"name": "幽灵船流", "core": "船长舵轮", "effect": "幽灵船 1 级可学、上限 +1；撞毁后每 0.25 秒在 300 范围随机位置爆发洪流，持续 3 秒。", "skill": "1 级点幽灵船，主洪流", "items": ["阿哈利姆神杖", "玲珑心", "强袭胸甲", "莫尔迪基安的护足", "瑞斯图尔的奉献"], "play": "开船进场，撞完自动铺洪流；A 杖变舰队。", "aug": "幽灵船 + 洪流"}, {"name": "潮汐使者流", "core": "铁帆弯刀", "effect": "潮汐使者 2 点能量；分裂每击中一个敌人 +4% 移速和攻击力，最多 10 层。", "skill": "主潮汐使者，副X标记", "items": ["莫尔迪基安的护足", "代达罗斯之殇", "撒旦之邪力", "强袭胸甲", "斯嘉蒂之眼"], "play": "一刀清一片，分裂叠满后攻击力爆炸。", "aug": "潮汐使者 + 统帅朗姆酒"}, {"name": "洪流流", "core": "深海之足", "effect": "X 标记期间每移动 300 距离，就在原地召唤一次 60% 伤害的洪流。", "skill": "主洪流，副X标记", "items": ["玲珑心", "法术棱镜", "阿哈利姆神杖", "风之杖", "强袭胸甲"], "play": "标记自己来回走，沿路铺洪流；配合船控场。", "aug": "洪流 + X标记"}]}, {"id": "dark_seer", "name": "黑暗贤者", "en": "Dark Seer", "wr": 54.6, "pick": 21.5, "role": "功能 / 团控", "tier": "T1", "line": "离子外壳清线，复制之墙拉人", "souvenirs": ["达玛瑞克斯的腰带", "依什卡菲尔的万花筒", "袖珍镜", "量子指套"], "early": ["速度之靴", "魔力法杖", "回复戒指"], "builds": [{"name": "复制之墙流", "core": "袖珍镜", "effect": "复制之墙 1 级可学、上限 +1；每次施放技能都会创造一个持续 12 秒的复制之墙幻象。", "skill": "1 级点复制之墙，主真空", "items": ["玲珑心", "希瓦的守护", "血精石", "卫士胫甲", "风之杖"], "play": "放技能自动铺墙，怪一穿就变你的幻象；A 杖对他无效，别出。", "aug": "复制之墙 + 真空"}, {"name": "离子外壳流", "core": "依什卡菲尔的万花筒", "effect": "离子外壳可对地面施放（持续 50%、不能对敌），任意离子外壳内敌人减速 20%。", "skill": "主离子外壳，副真空", "items": ["玲珑心", "卫士胫甲", "希瓦的守护", "血精石", "圣化护服"], "play": "往怪堆/路口铺离子，站里面烫；清线极快。", "aug": "离子外壳 + 真空"}, {"name": "奔腾流", "core": "达玛瑞克斯的腰带", "effect": "奔腾作用下的单位每移动 10 距离治疗 1 点生命。", "skill": "主奔腾不息，副离子外壳", "items": ["卫士胫甲", "玲珑心", "瑞斯图尔的奉献", "风之杖", "希瓦的守护"], "play": "给前排套奔腾，边冲边回血；配合离子外壳。", "aug": "奔腾不息 + 离子外壳"}]}, {"id": "axe", "name": "斧王", "en": "Axe", "wr": 52.8, "pick": 24.8, "role": "前排 / 先手", "tier": "T1", "line": "吼住一群，螺旋反击", "souvenirs": ["血腥浓汤", "刽子手的磨刀石", "狂暴旋翼", "血腥战旗"], "early": ["速度之靴", "锁子甲", "攻击之爪"], "builds": [{"name": "螺旋流", "core": "狂暴旋翼", "effect": "反击螺旋可主动激活（50 蓝、无 CD）；2 秒内激活 5 次进入癫狂，起飞并每 0.25 秒自动放螺旋，持续 3 秒。", "skill": "主反击螺旋，副狂战士之吼", "items": ["阿哈利姆神杖", "赤红甲", "强袭胸甲", "莫尔迪基安的护足", "瑞斯图尔的奉献"], "play": "主动刷螺旋进癫狂，起飞自动转；A 杖让螺旋无 CD 并削攻击。", "aug": "反击螺旋 + 狂战士之吼"}, {"name": "淘汰流", "core": "刽子手的磨刀石", "effect": "每次用淘汰之刃击杀小兵，下次在队长/首领附近落下的淘汰之刃 +20 纯粹伤害，可叠。", "skill": "主淘汰之刃，副狂战士之吼", "items": ["莫尔迪基安的护足", "强袭胸甲", "辉耀", "希瓦的守护", "阿哈利姆神杖"], "play": "先补小兵叠层，再跳大秒队长；对 Boss 爆发最高。", "aug": "淘汰之刃 + 狂战士之吼"}, {"name": "战旗流", "core": "血腥战旗", "effect": "狂战士之吼在斧王周围持续 7 秒，嘲讽靠近的敌人；每嘲讽一个新敌人 +0.1 秒并 +0.5 护甲。", "skill": "主狂战士之吼，副战斗饥渴", "items": ["赤红甲", "希瓦的守护", "强袭胸甲", "阿哈利姆神杖", "瑞斯图尔的奉献"], "play": "站着就是嘲讽场，怪自己贴上来被螺旋。", "aug": "狂战士之吼 + 战斗饥渴"}]}];
+const ITEMS = {"以太透镜": {"c": 2100, "s": 600, "k": [["能量之球", 1], ["虚无宝石", 1]]}, "阿哈利姆魔晶": {"c": 1400, "s": 0, "k": []}, "韧鼓": {"c": 1625, "s": 525, "k": [["恢复头巾", 1], ["力量腰带", 1], ["风灵之纹", 1]]}, "秘奥闪光": {"c": 6800, "s": 1750, "k": [["闪烁匕首", 1], ["神秘法杖", 1]]}, "奥术鞋": {"c": 1500, "s": 325, "k": [["速度之靴", 1], ["王者之戒", 1], ["巫师帽", 1]]}, "莫尔迪基安的臂章": {"c": 2500, "s": 625, "k": [["铁意头盔", 1], ["加速手套", 1], ["攻击之爪", 1]]}, "强袭胸甲": {"c": 5125, "s": 1300, "k": [["玄冥盾牌", 1], ["振奋宝石", 1], ["板甲", 1]]}, "力量腰带": {"c": 450, "s": 0, "k": []}, "莫尔迪基安的护足": {"c": 5950, "s": 2000, "k": [["相位鞋", 1], ["莫尔迪基安的臂章", 1]]}, "狂战斧": {"c": 3900, "s": 400, "k": [["坚韧球", 1], ["阔剑", 2], ["压制之刃", 1]]}, "黑皇杖": {"c": 4050, "s": 1450, "k": [["秘银锤", 1], ["食人魔之斧", 1]]}, "欢欣之刃": {"c": 1000, "s": 0, "k": []}, "攻击之爪": {"c": 450, "s": 0, "k": []}, "枯萎之珠": {"c": 300, "s": 0, "k": []}, "闪烁匕首": {"c": 2250, "s": 0, "k": []}, "闪电指套": {"c": 1000, "s": 0, "k": []}, "血精石": {"c": 4700, "s": 0, "k": [["纷争面纱", 1], ["振魂石", 1]]}, "血棘": {"c": 6250, "s": 1350, "k": [["紫怨", 1], ["空明杖", 1]]}, "速度之靴": {"c": 500, "s": 0, "k": []}, "精灵布带": {"c": 450, "s": 0, "k": []}, "护腕": {"c": 505, "s": 210, "k": [["圆环", 1], ["力量手套", 1]]}, "阔剑": {"c": 1000, "s": 0, "k": []}, "扫帚柄": {"c": 600, "s": 325, "k": [["守护指环", 1], ["压制之刃", 1]]}, "玄冥盾牌": {"c": 425, "s": 250, "k": [["守护指环", 1]]}, "蝴蝶": {"c": 5000, "s": 0, "k": [["鹰歌弓", 1], ["闪避护符", 1], ["短棍", 1]]}, "双蛇杖": {"c": 5400, "s": 600, "k": [["原力法杖", 1], ["灵匣", 1]]}, "锁子甲": {"c": 500, "s": 0, "k": []}, "裂隙之石": {"c": 900, "s": 0, "k": []}, "圆环": {"c": 155, "s": 0, "k": []}, "大剑": {"c": 1350, "s": 0, "k": []}, "抗魔斗篷": {"c": 900, "s": 0, "k": []}, "圣化护服": {"c": 2600, "s": 700, "k": [["活力之球", 1], ["披巾", 1], ["王冠", 1]]}, "克莱拉牧杖": {"c": 4800, "s": 300, "k": [["幽魂权杖", 1], ["振魂石", 1]]}, "赤红甲": {"c": 3725, "s": 625, "k": [["先锋盾", 1], ["玄冥盾牌", 1], ["铁意头盔", 1]]}, "王冠": {"c": 450, "s": 0, "k": []}, "Eul的神圣法杖": {"c": 2600, "s": 675, "k": [["魔力法杖", 1], ["虚无宝石", 1], ["风灵之纹", 1]]}, "达贡之神力（1级）": {"c": 3000, "s": 1100, "k": [["精气之球", 1], ["王冠", 1], ["巫师帽", 1]]}, "达贡之神力（2级）": {"c": 4100, "s": 0, "k": [["达贡之神力（1级）", 1], ["图纸（达贡之神力）", 1]]}, "达贡之神力（3级）": {"c": 5200, "s": 0, "k": [["达贡之神力（2级）", 1], ["图纸（达贡之神力）", 1]]}, "达贡之神力（4级）": {"c": 6300, "s": 0, "k": [["达贡之神力（3级）", 1], ["图纸（达贡之神力）", 1]]}, "达贡之神力（5级）": {"c": 7400, "s": 0, "k": [["达贡之神力（4级）", 1], ["图纸（达贡之神力）", 1]]}, "弩炮": {"c": 6500, "s": 1800, "k": [["魔力箭袋", 1], ["魔龙枪", 1]]}, "宽容之靴": {"c": 4225, "s": 0, "k": [["静谧之鞋", 1], ["韧鼓", 1], ["恐鳌之戒", 1]]}, "魔鬼意志": {"c": 8500, "s": 1100, "k": [["达贡之神力（5级）", 1]]}, "精灵外衣": {"c": 5500, "s": 500, "k": [["暮狼毛皮", 1], ["振奋宝石", 1], ["闪避护符", 1]]}, "魔力箭袋": {"c": 2700, "s": 700, "k": [["阔剑", 1], ["魔力法杖", 1]]}, "仙灵饰品": {"c": 850, "s": 460, "k": [["毛毛帽", 1], ["智力斗篷", 1]]}, "原力鞋": {"c": 4800, "s": 0, "k": [["速度之靴", 1], ["原力法杖", 1], ["以太透镜", 1]]}, "巨人之戒": {"c": 5700, "s": 1200, "k": [["治疗指环", 1], ["掠夺者之斧", 1], ["食人魔之斧", 1]]}, "浩劫巨锤": {"c": 5300, "s": 0, "k": [["掠夺者之斧", 1], ["裂隙之石", 1], ["秘银锤", 1]]}, "基恩镜片": {"c": 600, "s": 200, "k": [["贤者面罩", 1], ["智力斗篷", 1]]}, "绝刃": {"c": 4600, "s": 0, "k": [["灵匣", 1], ["水晶剑", 1]]}, "恶牛角": {"c": 3925, "s": 0, "k": [["散华", 1], ["先锋盾", 1], ["风灵之纹", 1]]}, "骑士剑": {"c": 4950, "s": 1000, "k": [["散华", 1], ["吸血鬼獠牙", 1]]}, "五锋长剑": {"c": 6500, "s": 1500, "k": [["扫帚柄", 1], ["阔剑", 1], ["圣者遗物", 1]]}, "亲王短刀": {"c": 4700, "s": 750, "k": [["猎鹰战刃", 1], ["法师克星", 1]]}, "加速护符": {"c": 2000, "s": 600, "k": [["坚韧球", 1]]}, "法术棱镜": {"c": 5400, "s": 600, "k": [["加速护符", 1], ["极限法球", 1]]}, "望远镜": {"c": 5675, "s": 0, "k": [["基恩镜片", 1], ["以太透镜", 1], ["极限法球", 1]]}, "永恒遗物": {"c": 4650, "s": 1000, "k": [["仙灵饰品", 1], ["神秘法杖", 1]]}, "静谧之鞋": {"c": 900, "s": 0, "k": [["速度之靴", 1], ["风灵之纹", 1], ["回复戒指", 1]]}, "欺诈师斗篷": {"c": 5925, "s": 1200, "k": [["炎阳纹章", 1], ["微光披风", 1]]}, "三叉戟": {"c": 7000, "s": 1000, "k": [["慧光", 1], ["散华", 1], ["夜叉", 1]]}, "臂甲": {"c": 2000, "s": 990, "k": [["护腕", 2]]}, "恶魔刀锋": {"c": 2200, "s": 0, "k": []}, "黯灭": {"c": 3500, "s": 0, "k": [["秘银锤", 2], ["枯萎之珠", 1]]}, "圣斧": {"c": 5975, "s": 400, "k": [["巫师之刃", 1], ["神秘法杖", 1]]}, "宝冕": {"c": 1000, "s": 0, "k": []}, "魔龙枪": {"c": 2000, "s": 550, "k": [["欢欣之刃", 1], ["力量腰带", 1]]}, "鹰歌弓": {"c": 2800, "s": 0, "k": []}, "回音战刃": {"c": 2700, "s": 0, "k": [["食人魔之斧", 1], ["阔剑", 1], ["虚无宝石", 1]]}, "能量之球": {"c": 800, "s": 0, "k": []}, "虚灵之刃": {"c": 5200, "s": 900, "k": [["极限法球", 1], ["幽魂权杖", 1]]}, "猎鹰战刃": {"c": 1125, "s": 250, "k": [["攻击之爪", 1], ["毛毛帽", 1], ["贤者面罩", 1]]}, "毛毛帽": {"c": 250, "s": 0, "k": []}, "原力法杖": {"c": 2200, "s": 950, "k": [["魔力法杖", 1], ["毛毛帽", 1]]}, "力量手套": {"c": 140, "s": 0, "k": []}, "幽魂权杖": {"c": 1500, "s": 0, "k": []}, "微光披风": {"c": 2150, "s": 800, "k": [["暗影护符", 1], ["披巾", 1]]}, "加速手套": {"c": 450, "s": 0, "k": []}, "代达罗斯之殇": {"c": 5200, "s": 1000, "k": [["水晶剑", 1], ["恶魔刀锋", 1]]}, "卫士胫甲": {"c": 4350, "s": 1075, "k": [["奥术鞋", 1], ["梅肯斯姆", 1]]}, "缚灵索": {"c": 4650, "s": 300, "k": [["阿托斯之棍", 1], ["精气之球", 1], ["裂隙之石", 1]]}, "鱼叉": {"c": 4700, "s": 0, "k": [["回音战刃", 1], ["魔龙枪", 1]]}, "恢复头巾": {"c": 425, "s": 250, "k": [["回复戒指", 1]]}, "铁意头盔": {"c": 975, "s": 0, "k": []}, "飓风长戟": {"c": 4550, "s": 350, "k": [["原力法杖", 1], ["魔龙枪", 1]]}, "怪蛇之息": {"c": 5900, "s": 1000, "k": [["行家阵列", 1], ["魔龙枪", 1], ["淬毒之珠", 1]]}, "振奋宝石": {"c": 2000, "s": 0, "k": []}, "慧光": {"c": 2000, "s": 550, "k": [["魔力法杖", 1], ["法师长袍", 1]]}, "散慧对剑": {"c": 4000, "s": 0, "k": [["慧光", 1], ["散华", 1]]}, "水晶剑": {"c": 2000, "s": 200, "k": [["大剑", 1], ["攻击之爪", 1]]}, "吸血面具": {"c": 900, "s": 0, "k": []}, "漩涡": {"c": 2950, "s": 900, "k": [["秘银锤", 1], ["加速手套", 1]]}, "法师克星": {"c": 3100, "s": 0, "k": [["坚韧球", 1], ["抗魔斗篷", 1], ["攻击之爪", 1], ["淬毒之珠", 1]]}, "幻影斧": {"c": 4550, "s": 1550, "k": [["夜叉", 1], ["宝冕", 1]]}, "智力斗篷": {"c": 140, "s": 0, "k": []}, "疯狂面具": {"c": 1800, "s": 0, "k": [["吸血面具", 1], ["短棍", 1]]}, "梅肯斯姆": {"c": 1775, "s": 850, "k": [["恢复头巾", 1], ["锁子甲", 1]]}, "秘银锤": {"c": 1600, "s": 0, "k": []}, "雷神之锤": {"c": 5500, "s": 550, "k": [["漩涡", 1], ["振奋宝石", 1]]}, "金箍棒": {"c": 5000, "s": 900, "k": [["恶魔刀锋", 1], ["闪电指套", 1], ["短棍", 1]]}, "银月之晶": {"c": 4000, "s": 0, "k": [["振奋宝石", 2]]}, "神秘法杖": {"c": 2800, "s": 0, "k": []}, "死灵书（1级）": {"c": 2700, "s": 1250, "k": [["魔力法杖", 1], ["力量腰带", 1]]}, "死灵书（2级）": {"c": 3950, "s": 0, "k": [["死灵书（1级）", 1], ["图纸（死灵书）", 1]]}, "死灵书（3级）": {"c": 5200, "s": 0, "k": [["死灵书（2级）", 1], ["图纸（死灵书）", 1]]}, "冥灵书": {"c": 6450, "s": 1250, "k": [["死灵书（3级）", 1]]}, "空灵挂件": {"c": 505, "s": 210, "k": [["圆环", 1], ["智力斗篷", 1]]}, "空明杖": {"c": 1625, "s": 0, "k": [["闪电指套", 1], ["法师长袍", 1], ["贤者面罩", 1]]}, "玲珑心": {"c": 5100, "s": 400, "k": [["振魂石", 1], ["赛莉蒙妮之冠", 1]]}, "食人魔之斧": {"c": 1000, "s": 0, "k": []}, "冰霜之珠": {"c": 300, "s": 0, "k": []}, "淬毒之珠": {"c": 350, "s": 0, "k": []}, "紫怨": {"c": 3275, "s": 300, "k": [["空明杖", 1], ["大剑", 1]]}, "盛势闪光": {"c": 6800, "s": 1750, "k": [["闪烁匕首", 1], ["掠夺者之斧", 1]]}, "长盾": {"c": 1250, "s": 575, "k": [["巫师帽", 1], ["毛毛帽", 1], ["守护指环", 1]]}, "暮狼毛皮": {"c": 1700, "s": 0, "k": [["风灵之纹", 1], ["守护指环", 1], ["闪避护符", 1]]}, "坚韧球": {"c": 1400, "s": 0, "k": [["治疗指环", 1], ["虚无宝石", 1]]}, "相位鞋": {"c": 1450, "s": 0, "k": [["速度之靴", 1], ["锁子甲", 1], ["攻击之爪", 1]]}, "灵匣": {"c": 2600, "s": 200, "k": [["坚韧球", 1], ["宝冕", 1]]}, "洞察烟斗": {"c": 3725, "s": 675, "k": [["恐鳌之戒", 1], ["抗魔斗篷", 1], ["披巾", 1]]}, "板甲": {"c": 1400, "s": 0, "k": []}, "精气之球": {"c": 1200, "s": 0, "k": []}, "动力鞋": {"c": 1400, "s": 0, "k": [["速度之靴", 1], ["加速手套", 1], ["力量腰带", 1]]}, "短棍": {"c": 900, "s": 0, "k": []}, "压制之刃": {"c": 100, "s": 0, "k": []}, "辉耀": {"c": 4700, "s": 0, "k": [["圣者遗物", 1], ["闪避护符", 1]]}, "掠夺者之斧": {"c": 2800, "s": 0, "k": []}, "图纸（达贡之神力）": {"c": 1100, "s": 0, "k": []}, "图纸（死灵书）": {"c": 1250, "s": 0, "k": []}, "刷新球": {"c": 5000, "s": 1600, "k": [["恐鳌之戒", 1], ["赛莉蒙妮之冠", 1]]}, "圣者遗物": {"c": 3400, "s": 0, "k": []}, "王者之戒": {"c": 425, "s": 250, "k": [["贤者面罩", 1]]}, "治疗指环": {"c": 700, "s": 0, "k": []}, "守护指环": {"c": 175, "s": 0, "k": []}, "回复戒指": {"c": 175, "s": 0, "k": []}, "恐鳌之戒": {"c": 1700, "s": 0, "k": []}, "瑞斯图尔的奉献": {"c": 3800, "s": 0, "k": [["弗拉迪米尔的祭品", 1], ["片甲", 1], ["巫毒面具", 1]]}, "法师长袍": {"c": 450, "s": 0, "k": []}, "阿托斯之棍": {"c": 2250, "s": 250, "k": [["魔力法杖", 1], ["活力之球", 1]]}, "散华": {"c": 2000, "s": 550, "k": [["食人魔之斧", 1], ["力量腰带", 1]]}, "散夜对剑": {"c": 4000, "s": 0, "k": [["散华", 1], ["夜叉", 1]]}, "撒旦之邪力": {"c": 5050, "s": 0, "k": [["掠夺者之斧", 1], ["大剑", 1], ["吸血面具", 1]]}, "暗影护符": {"c": 900, "s": 0, "k": []}, "披巾": {"c": 450, "s": 0, "k": []}, "希瓦的守护": {"c": 4500, "s": 1250, "k": [["板甲", 1], ["片甲", 1], ["裂隙之石", 1]]}, "斯嘉蒂之眼": {"c": 5900, "s": 0, "k": [["极限法球", 2], ["冰霜之珠", 1]]}, "敏捷便鞋": {"c": 140, "s": 0, "k": []}, "深渊便鞋": {"c": 5800, "s": 1150, "k": [["相位鞋", 1], ["疯狂面具", 1], ["闪避护符", 1]]}, "贤者面罩": {"c": 175, "s": 0, "k": []}, "炎阳纹章": {"c": 2575, "s": 600, "k": [["长盾", 1], ["锁子甲", 1], ["风灵之纹", 1]]}, "振魂石": {"c": 3000, "s": 0, "k": [["精气之球", 1], ["活力之球", 1], ["能量之球", 1]]}, "行家阵列": {"c": 2550, "s": 550, "k": [["欢欣之刃", 1], ["阔剑", 1]]}, "片甲": {"c": 950, "s": 0, "k": []}, "魔力法杖": {"c": 1000, "s": 0, "k": []}, "迅疾闪光": {"c": 6800, "s": 1750, "k": [["闪烁匕首", 1], ["鹰歌弓", 1]]}, "闪避护符": {"c": 1300, "s": 0, "k": []}, "赛莉蒙妮之冠": {"c": 1700, "s": 0, "k": []}, "艾莫克之鞋": {"c": 5400, "s": 2000, "k": [["动力鞋", 1], ["臂甲", 1]]}, "极限法球": {"c": 2800, "s": 0, "k": []}, "阿哈利姆神杖": {"c": 4200, "s": 0, "k": [["精气之球", 1], ["魔力法杖", 1], ["食人魔之斧", 1], ["欢欣之刃", 1]]}, "吸血鬼獠牙": {"c": 1850, "s": 300, "k": [["吸血面具", 1], ["巫毒面具", 1]]}, "先锋盾": {"c": 1700, "s": 0, "k": [["活力之球", 1], ["治疗指环", 1]]}, "纷争面纱": {"c": 1700, "s": 350, "k": [["巫毒面具", 1], ["法师长袍", 1], ["毛毛帽", 1]]}, "活力之球": {"c": 1000, "s": 0, "k": []}, "弗拉迪米尔的祭品": {"c": 2200, "s": 0, "k": [["玄冥盾牌", 1], ["王者之戒", 1], ["吸血面具", 1], ["攻击之爪", 1]]}, "虚无宝石": {"c": 700, "s": 0, "k": []}, "巫毒面具": {"c": 650, "s": 0, "k": []}, "苍洋魔杖": {"c": 5500, "s": 600, "k": [["神秘法杖", 1], ["慧光", 1]]}, "守卫之眼": {"c": 5975, "s": 1500, "k": [["黯灭", 1], ["铁意头盔", 1]]}, "风灵之纹": {"c": 225, "s": 0, "k": []}, "风之杖": {"c": 6800, "s": 1400, "k": [["Eul的神圣法杖", 1], ["神秘法杖", 1]]}, "巫师之刃": {"c": 2775, "s": 650, "k": [["空明杖", 1], ["锁子甲", 1]]}, "巫师帽": {"c": 250, "s": 0, "k": []}, "怨灵系带": {"c": 505, "s": 210, "k": [["圆环", 1], ["敏捷便鞋", 1]]}, "夜叉": {"c": 2000, "s": 550, "k": [["欢欣之刃", 1], ["精灵布带", 1]]}, "慧夜对剑": {"c": 4000, "s": 0, "k": [["夜叉", 1], ["慧光", 1]]}, "卷轴": {"c": 0, "s": 0, "k": []}};</script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const state = { hero: null, bi: null };
+const HERO = id => HEROES.find(h => h.id === id);
+
+function wrClass(w){ if (w == null) return 'gray'; return w >= 58 ? 'gold' : w >= 55 ? 'green' : w >= 53 ? 'blue' : 'gray'; }
+function wrCls(w){ if (w == null) return 'b-wr low'; return w >= 58 ? 'b-wr' : (w >= 55 ? 'b-wr mid' : 'b-wr low'); }
+
+function renderHeroes(){
+  $('#heroGrid').innerHTML = HEROES.map(h => `
+    <button class="pick-card" data-hero="${h.id}" type="button">
+      <span class="pc-name">${h.name}<i>${h.en}</i></span>
+      <span class="pc-meta">${h.wr == null ? `<b class="wr wr-blue">${h.new ? '新开放' : '暂无数据'}</b>` : `<b class="wr wr-${wrClass(h.wr)}">${h.wr.toFixed(1)}%</b>`}<span class="pc-role">${h.role}</span></span>
+    </button>`).join('');
+}
+
+function setStep(n){
+  const pills = document.querySelectorAll('.step-pill');
+  pills.forEach((p, i) => {
+    p.classList.toggle('on', i + 1 === n);
+    p.classList.toggle('done', i + 1 < n);
+  });
+}
+
+function selectHero(id){
+  state.hero = id; state.bi = null;
+  document.querySelectorAll('.pick-card').forEach(el => el.classList.toggle('active', el.dataset.hero === id));
+  renderBuilds();
+  $('#stepBuild').classList.remove('hidden');
+  $('#stepDetail').classList.add('hidden');
+  setStep(2);
+  $('#stepBuild').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderBuilds(){
+  const h = HERO(state.hero);
+  $('#buildHero').textContent = h.name;
+  $('#buildHint').textContent = `共 ${h.builds.length} 套 · 核心纪念品决定玩法`;
+  const pool = $('#buildPool');
+  if (pool) pool.innerHTML = '本英雄专属纪念品：' + h.souvenirs.map(s => `<span>${s}</span>`).join('');
+  $('#buildGrid').innerHTML = h.builds.map((b, i) => `
+    <button class="b-card" data-bi="${i}" type="button">
+      <span class="b-name">${b.name}</span>
+      <span class="b-core">核心：${b.core}</span>
+      <span class="b-eff">${b.effect}</span>
+    </button>`).join('');
+  $('#buildGrid').querySelectorAll('.b-card').forEach(el => {
+    el.addEventListener('click', () => selectBuild(Number(el.dataset.bi)));
+  });
+}
+
+function nodeHTML(name, count){
+  const it = ITEMS[name] || { c: 0, s: 0, k: [] };
+  const kids = (it.k || []).map(([n, c]) => nodeHTML(n, c)).join('');
+  const cnt = count > 1 ? `<span class="cnt">${count}× </span>` : '';
+  const scroll = it.s ? `<em>卷轴 ${it.s}</em>` : '';
+  return `<li><div class="nd"><span>${cnt}${name}${scroll}</span><span class="nd-c">${it.c}g</span></div>${kids ? `<ul>${kids}</ul>` : ''}</li>`;
+}
+
+function itemRow(name){
+  const it = ITEMS[name] || { c: 0, s: 0, k: [] };
+  let syn = '<div class="base">基础件，直接买</div>';
+  if (it.k && it.k.length){
+    const parts = it.k.map(([n, c]) => `${c > 1 ? c + '× ' : ''}${n}`);
+    if (it.s) parts.push(`卷轴 ${it.s}`);
+    syn = `<details class="syn"><summary title="合成 · ${parts.join(' + ')}"><span class="txt">${parts.join(' + ')}</span></summary>
+      <ul class="nd-tree">${it.k.map(([n, c]) => nodeHTML(n, c)).join('')}</ul></details>`;
+  }
+  return `<div class="item-row"><div class="ir-top"><b>${name}</b><span class="ir-cost">${it.c}g</span></div>${syn}</div>`;
+}
+
+function selectBuild(i){
+  state.bi = i;
+  const h = HERO(state.hero), b = h.builds[i];
+  const core = b.items.slice(0, 3), late = b.items.slice(3);
+  const early = (b.early && b.early.length) ? b.early : (h.early || []);
+  $('#detail').innerHTML = `
+    <div class="d-top">
+      <div><span class="d-hero">${h.name} · ${h.en}</span><h3>${b.name}</h3></div>
+      <div class="d-badges">
+        ${h.wr == null ? `<span class="badge b-wr low">${h.new ? '12-10 新开放' : '暂无胜率数据'}</span>` : `<span class="badge ${wrCls(h.wr)}">胜率 ${h.wr.toFixed(1)}%</span><span class="badge">出场 ${h.pick.toFixed(1)}%</span>`}
+        <span class="badge">${h.role}</span>
+      </div>
+    </div>
+    <div class="d-grid">
+      <div class="d-side">
+        <div class="d-block"><h4>核心纪念品</h4><span class="sov-name">${b.core}</span><p>${b.effect}</p></div>
+        <div class="d-block"><h4>加点顺序</h4><p class="mono">${b.skill}</p></div>
+        <div class="d-block"><h4>强化优先级（插槽插什么）</h4><p>${b.aug || '按主升技能堆同类强化'}</p></div>
+        <div class="d-block"><h4>玩法</h4><p>${b.play}</p></div>
+      </div>
+      <div class="d-main">
+        <div class="d-block">
+          <h4>出装路线 <button class="mini-btn" id="expandAll" type="button">展开全部合成</button></h4>
+          <div class="phase"><span class="ph">前期</span><div class="items">${early.map(itemRow).join('')}</div></div>
+          <div class="phase"><span class="ph">核心</span><div class="items">${core.map(itemRow).join('')}</div></div>
+          ${late.length ? `<div class="phase"><span class="ph">后期</span><div class="items">${late.map(itemRow).join('')}</div></div>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="d-actions">
+      <button class="btn" id="btnBackBuild" type="button">← 换个流派</button>
+      <button class="btn" id="btnBackHero" type="button">← 换英雄</button>
+    </div>`;
+  $('#stepDetail').classList.remove('hidden');
+  setStep(3);
+  $('#stepDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  $('#btnBackBuild').addEventListener('click', () => {
+    $('#stepDetail').classList.add('hidden'); setStep(2);
+    $('#stepBuild').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('#btnBackHero').addEventListener('click', () => {
+    $('#stepDetail').classList.add('hidden');
+    $('#stepBuild').classList.add('hidden');
+    state.hero = null; state.bi = null;
+    document.querySelectorAll('.pick-card').forEach(el => el.classList.remove('active'));
+    setStep(1);
+    $('#builder').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const btn = $('#expandAll');
+  btn.addEventListener('click', () => {
+    const all = $('#detail').querySelectorAll('details.syn');
+    const anyClosed = [...all].some(d => !d.open);
+    all.forEach(d => d.open = anyClosed);
+    btn.textContent = anyClosed ? '收起全部合成' : '展开全部合成';
+  });
+}
+
+function init(){
+  renderHeroes();
+  $('#heroGrid').addEventListener('click', e => {
+    const card = e.target.closest('.pick-card');
+    if (card) selectHero(card.dataset.hero);
+  });
+  setStep(1);
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
