@@ -16,7 +16,7 @@ Dota 2「暗黑狂欢」第二幕 **迷乱奇境** 的静态攻略站，两个�
 | 路径 | 文件 | 内容 |
 |---|---|---|
 | `/` | `index.html` | 门户：两张卡片（装备 / BD） |
-| `/items.html` | `items.html` | 装备合成速查（179 条装备，筛选 + 拼音搜索 + 合成树 + 效果） |
+| `/items.html` | `items.html` | 装备合成速查（186 条：183 件可浏览 + 3 张图纸；筛选 + 拼音搜索 + 合成树 + 效果 + 新物品标记） |
 | `/builds.html` | `builds.html` | 英雄 BD（31 英雄 / 69 套难 5+ 流派，玩法 / 核心 / 强化 / 纪念品 / 装备） |
 
 文档：
@@ -31,8 +31,8 @@ Dota 2「暗黑狂欢」第二幕 **迷乱奇境** 的静态攻略站，两个�
 ```
 dist/
 ├─ index.html        门户
-├─ items.html        装备速查（533 KB，图标内嵌）
-├─ builds.html       BD 页（约 720 KB，图标内嵌）
+├─ items.html        装备速查（约 561 KB，图标内嵌）
+├─ builds.html       BD 页（约 740 KB，图标内嵌）
 ├─ .nojekyll         关闭 Jekyll
 ├─ README.md
 └─ docs/
@@ -45,8 +45,10 @@ dist/
 
 | 文件 | 作用 |
 |---|---|
+| `fetch_items.py` | 拉取图鉴 `data.js` + `atlas.js`（带缓存绕过），解码为 `data/site_data.json` / `data/site_atlas.json` |
+| `build_items_bundle.py` | 从快照生成 `items_bundle.json`：价格/合成/图标(webp base64)/拼音/标签/多配方/新物品标记 |
 | `build_bd_n5.py` | **当前 BD 页生成器**：内置 31 英雄 / 69 套流派数据 + 强化实测聚合，输出 `dist/builds.html` |
-| `build_items_page.py` | 装备页生成器，读 `items_bundle.json`，输出 `dist/items.html` |
+| `build_items_page.py` | 装备页生成器，读 `items_bundle.json`，输出 `迷乱奇境_装备合成.html` |
 | `build_site.py` | 生成 `dist/index.html`，并把装备页复制为 `items.html`（**不再生成 builds.html**，避免覆盖） |
 | `build_app.py` | 旧版 90 套 BD 数据（历史参考，已不用于页面） |
 
@@ -54,7 +56,9 @@ dist/
 
 | 文件 | 内容 |
 |---|---|
-| `items_bundle.json` | 装备全量：名称/价格/子件/图标/拼音/标签/说明/属性/备注 |
+| `items_bundle.json` | 装备全量：名称/价格/子件/图标/拼音/标签/说明/属性/备注；`kr` 多可选配方，`new` 最新新增标记 |
+| `data/site_data.json` | 图鉴快照（2026-12-14，gameVersion 7031）；`fetch_items.py` 输出 |
+| `data/site_atlas.json` | 图集图标索引快照；`fetch_items.py` 输出 |
 | `data/souvenirs.json` | 186 件纪念品 id → 说明 |
 | `data/hero_ids.json` | 英雄中文名 → id |
 | `data/plaza_all.json` | 广场 410 套原始帖子 |
@@ -104,15 +108,22 @@ dist/
 
 ```powershell
 cd D:\Project\test-project
-# 1) 首页（不会覆盖 builds.html / items.html 之外的内容）
-python build_site.py
-# 2) 装备页
+# 1) 拉取图鉴最新数据（务必带 v= 请求绕过 CDN 旧缓存）
+python fetch_items.py
+# 2) 生成装备数据 + 下载缺失图标
+python build_items_bundle.py
+# 3) 生成装备页源文件（先于 build_site，index 会读取装备数量）
 python build_items_page.py
-# 3) BD 页
+# 4) 首页 + 复制 items.html（不会覆盖 builds.html）
+python build_site.py
+# 5) BD 页
 python build_bd_n5.py
-# 4) 校验 + 导出英雄BD.md
+# 6) 校验 + 导出英雄BD.md
 python make_docs.py
 ```
+
+> 装备更新顺序必须是：`fetch_items → build_items_bundle → build_items_page → build_site`。  
+> `build_items_bundle.py` 会复用旧 bundle 里已有的图标，只下载新增 hash。
 
 > `build_app.py` 是旧数据源，不要再用它重建页面。
 
@@ -131,8 +142,11 @@ GitHub Pages 会在 1–2 分钟内自动构建，访问 https://clnaga.github.i
 
 ## 7. 校验结果（2026-12-14）
 
+- 装备 **186 条**：183 件可浏览 + 3 张图纸；**184 个唯一图标**，0 件缺图标
+- 本次新增 7 件：`坚毅之件`、`极`、`秘术师铠甲`、`朱红长袍`、`正义之斧`、`陨星锤`、`锻星炉`（页面带「新」标记）
+- 多可选配方 4 件：`极`、`三叉戟`、`臂甲`、`动力鞋`（详情页逐项显示「可选配方 N」）
 - 31 英雄 / 69 套流派，全部有纪念品说明与装备
-- 0 个错误；3 条警告：`极`、`秘术师铠甲`、`朱红长袍` 无图标（图集未收录，页面显示纯文字）
+- 0 个错误，0 条警告
 - 210 套难 5+ 对局全部抓到 match 数据（0 失败）
 
 ## 8. 已知限制
@@ -140,16 +154,15 @@ GitHub Pages 会在 1–2 分钟内自动构建，访问 https://clnaga.github.i
 1. **强化建议不是每套都精确**：同流派样本 ≥3 且英雄样本 >8 时才用流派实测；否则用全英雄分布或手写方向（页面已标注「全英雄 / 同流派」）。
 2. **部分英雄样本很少**：凯、朗戈、神谕者各 2 套，飞机/玛西/工程师/剧毒/戴泽各 3 套，结论仅供参照。
 3. **技能加点顺序拿不到**：match 数据只有最终技能等级（26 级时基本都满），没有升级顺序。
-4. 图集缺 3 件新古董图标。
-5. 帖子正文里的“骚套路”细节（改键、买打折装）没有全部吸收，只提取了结构化数据。
+4. 帖子正文里的“骚套路”细节（改键、买打折装）没有全部吸收，只提取了结构化数据。
 
 ## 9. 下一步建议
 
 - 给样本少的英雄补手工流派（参考 `build_app.py` 旧数据）
 - 把「最高首领伤害配置」做成每个英雄的参考条（`data/lb_boss_top.txt`）
 - 给 BD 页加英雄头像（atlas 有 `heroes/...` 图标）
-- 装备页补 3 件古董图标（等图集更新）
 - 首页加「隐藏 Boss 阿哈利姆」攻略卡（资料已有，见本会话记录）
+- 装备数据更新时，可顺手把数据快照的 `meta.updates` 也展示到页面（当前未接入）
 
 ## 10. 关键提交
 
