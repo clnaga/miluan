@@ -31,7 +31,7 @@ Dota 2「暗黑狂欢」第二幕 **迷乱奇境** 的静态攻略站，两个�
 ```
 dist/
 ├─ index.html        门户
-├─ items.html        装备速查（约 580 KB，图标内嵌）
+├─ items.html        装备速查（约 619 KB，图标内嵌）
 ├─ builds.html       BD 页（约 740 KB，图标内嵌）
 ├─ .nojekyll         关闭 Jekyll
 ├─ README.md
@@ -46,7 +46,7 @@ dist/
 | 文件 | 作用 |
 |---|---|
 | `fetch_items.py` | 拉取图鉴 `data.js` + `atlas.js`（带缓存绕过），解码为 `data/site_data.json` / `data/site_atlas.json` |
-| `build_items_bundle.py` | 从快照生成 `items_bundle.json`：价格/合成/图标(webp base64)/拼音/标签/多配方/新物品标记/英雄装备池 |
+| `build_items_bundle.py` | 从快照生成 `items_bundle.json`：价格/合成/图标(webp base64)/拼音/标签/多配方/新物品标记/英雄装备池与配方材料 |
 | `build_bd_n5.py` | **当前 BD 页生成器**：内置 31 英雄 / 69 套流派数据 + 强化实测聚合，输出 `dist/builds.html` |
 | `build_items_page.py` | 装备页生成器，读 `items_bundle.json`，输出 `迷乱奇境_装备合成.html` |
 | `build_site.py` | 生成 `dist/index.html`，并把装备页复制为 `items.html`（**不再生成 builds.html**，避免覆盖） |
@@ -56,7 +56,7 @@ dist/
 
 | 文件 | 内容 |
 |---|---|
-| `items_bundle.json` | 装备全量：名称/价格/子件/图标/拼音/标签/说明/属性/备注；`kr` 多可选配方，`new` 最新新增标记，顶层 `heroes` 为 31 位英雄的装备池 |
+| `items_bundle.json` | 装备全量：名称/价格/子件/图标/拼音/标签/说明/属性/备注；`kr` 多可选配方，`new` 最新新增标记；顶层 `heroes` 含英雄装备池+配方材料，顶层 `npc` 为奇遇装备 |
 | `data/site_data.json` | 图鉴快照（2026-12-15，gameVersion 7035）；`fetch_items.py` 输出 |
 | `data/site_atlas.json` | 图集图标索引快照；`fetch_items.py` 输出 |
 | `data/souvenirs.json` | 186 件纪念品 id → 说明 |
@@ -76,7 +76,7 @@ dist/
 
 - `https://miluantujian.com/data/data.js?v=...` → `window.MM_DATA`：`heroes / items / genericAugments / blessings / run / meta`
 - `https://miluantujian.com/data/atlas.js?v=...` → `window.MM_ATLAS`：`base: assets/i/`，`icons[key] = [hash, w, h]`，图片 `assets/i/<hash>.webp`
-- 英雄装备池：`heroes[].pools.items`（商店装备）+ `heroes[].pools.antiques`（古董），页面「英雄限定」直接读取这两个字段
+- 英雄装备池：`heroes[].pools.items`（商店装备）+ `heroes[].pools.antiques`（古董）；配方材料按官方 `heroItems(h).mats` 递归算法（排除池内装备与图纸），奇遇装备取 `item.npc`。页面「英雄限定」= 装备池 + 配方材料 + 奇遇装备
 
 ### 4.2 广场（BD 帖）
 
@@ -147,7 +147,8 @@ GitHub Pages 会在 1–2 分钟内自动构建，访问 https://clnaga.github.i
 - 装备 **186 条**：183 件可浏览 + 3 张图纸；**184 个唯一图标**，0 件缺图标
 - 本次新增 7 件：`坚毅之件`、`极`、`秘术师铠甲`、`朱红长袍`、`正义之斧`、`陨星锤`、`锻星炉`（页面带「新」标记）
 - 多可选配方 4 件：`极`、`三叉戟`、`臂甲`、`动力鞋`（详情页逐项显示「可选配方 N」）
-- 英雄限定：31 位英雄，每人 24–35 件池内装备，去重合计 63 件；选择 `军团指挥官` 为 27 件且全部属于其池子
+- 英雄限定：31 位英雄，每人装备池 24–35 件，加上配方材料与奇遇装备后每人 95–128 件
+- 例：`光之守卫` 26 件装备池 + 85 件配方材料 + 1 件奇遇 = 112 件，包含 `以太透镜`（材料标记）；`军团指挥官` 101 件
 - 左栏改为两列筛选（左列英雄按钮，右列效果标签），不再使用下拉框；顶部「重置」清空英雄/标签/搜索
 - 英雄限定与效果标签 AND、重置、搜索均已在无头 Chrome 中验证
 - 31 英雄 / 69 套流派，全部有纪念品说明与装备
@@ -160,7 +161,7 @@ GitHub Pages 会在 1–2 分钟内自动构建，访问 https://clnaga.github.i
 2. **部分英雄样本很少**：凯、朗戈、神谕者各 2 套，飞机/玛西/工程师/剧毒/戴泽各 3 套，结论仅供参照。
 3. **技能加点顺序拿不到**：match 数据只有最终技能等级（26 级时基本都满），没有升级顺序。
 4. 帖子正文里的“骚套路”细节（改键、买打折装）没有全部吸收，只提取了结构化数据。
-5. 英雄限定只显示官方 `pools.items + pools.antiques`；配方材料和其他英雄的池子不显示，需要时清空英雄筛选或从合成树点进去。
+5. 英雄限定按官方英雄页口径显示「装备池 + 配方材料 + 奇遇装备」，所以选中英雄后列表较大；材料行带「材料」标记，奇遇行带「奇遇」标记。
 
 ## 9. 下一步建议
 
