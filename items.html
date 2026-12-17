@@ -18,17 +18,19 @@ h1 span{color:var(--gold)}
 .sub{color:var(--muted);font-size:13px;margin-top:4px}
 main{flex:1;display:flex;min-height:0}
 /* sidebar */
-.fcol{width:320px;flex:0 0 320px;border-right:1px solid var(--line);background:var(--panel);padding:12px 10px;overflow:auto}
+.fcol{width:158px;flex:0 0 158px;border-right:1px solid var(--line);background:var(--panel);padding:12px 10px;overflow:auto}
 .icol{width:400px;flex:0 0 400px;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel)}
 .fhead{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em;margin-bottom:3px}
 .reset{background:none;border:1px solid var(--line2);color:var(--muted);border-radius:6px;font:inherit;font-size:10px;padding:1px 7px;cursor:pointer;font-weight:400;letter-spacing:0}
 .reset:hover{color:var(--gold2);border-color:var(--gold)}
-.fcols{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
-.fsub{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em;margin-bottom:3px}
-.herolist{display:flex;flex-direction:column;gap:4px}
-.herolist .tag{padding:3px 7px;font-size:11px}
-.hgroup{font-size:9.5px;color:var(--dim);letter-spacing:.08em;font-weight:700;margin:5px 0 0 2px}
-.fhint{font-size:10px;color:var(--dim);margin-bottom:9px;line-height:1.4}
+.heropick{padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.heropick label{display:block;font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em;margin-bottom:4px}
+.heropick select{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;color:var(--text);
+padding:6px 7px;font:inherit;font-size:12.5px;outline:none;cursor:pointer}
+.heropick select:focus{border-color:var(--gold)}
+.heropick select option,.heropick select optgroup{background:var(--panel);color:var(--text)}
+.heropick .hint{font-size:10px;line-height:1.4;color:var(--dim);margin-top:4px}
+.fhint{font-size:10px;color:var(--dim);margin-bottom:6px;line-height:1.4}
 .fhint .clear{background:none;border:0;color:var(--gold);font:inherit;font-size:10px;cursor:pointer;padding:0}
 .fhint .clear:hover{text-decoration:underline}
 .search{padding:12px;border-bottom:1px solid var(--line)}
@@ -37,10 +39,10 @@ padding:8px 10px;font-size:13.5px;outline:none}
 .search input:focus{border-color:var(--gold)}
 .count{font-size:11.5px;color:var(--dim);margin-top:6px}
 .hint{font-size:10.5px;color:var(--dim);margin-top:4px;letter-spacing:.02em}
-.taglist{display:flex;flex-direction:column;gap:4px}
+.taglist{display:flex;flex-direction:column;gap:2px}
 .tag{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;font-size:11.5px;
-border:1px solid var(--line2);border-radius:7px;padding:4px 8px;color:var(--muted);cursor:pointer;
-background:transparent;font-family:inherit;line-height:1.2;text-align:left}
+border:1px solid var(--line2);border-radius:7px;padding:2px 8px;color:var(--muted);cursor:pointer;
+background:transparent;font-family:inherit;line-height:1.15;text-align:left}
 .tag:hover{color:var(--gold2);border-color:rgba(230,180,80,.5)}
 .tag.on{color:#0b0910;background:var(--gold);border-color:var(--gold);font-weight:700}
 .tag .c{opacity:.6;font-size:10px}
@@ -126,16 +128,17 @@ border-radius:10px;padding:7px 10px;margin-bottom:7px;cursor:pointer;color:var(-
   main{flex-direction:column}
   .fcol{width:auto;flex:none;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px}
   .fhint{margin-bottom:6px}
-  .fcols{grid-template-columns:1fr}
   .taglist{flex-direction:row;flex-wrap:wrap;gap:5px}
   .tag{width:auto;justify-content:flex-start}
-  .herolist{flex-direction:row;flex-wrap:wrap;gap:5px}
-  .herolist .tag{width:auto;justify-content:flex-start}
-  .hgroup{width:100%;margin-top:5px}
   .icol{width:auto;flex:none;border-right:0}
   .list{max-height:42vh}
   section{overflow:visible;padding:14px}
   .cols{grid-template-columns:1fr}
+}
+@media(max-height:760px) and (min-width:901px){
+  .heropick .hint,.fhint{display:none}
+  .taglist{gap:1px}
+  .tag{padding:1px 8px}
 }
 </style>
 </head>
@@ -146,19 +149,14 @@ border-radius:10px;padding:7px 10px;margin-bottom:7px;cursor:pointer;color:var(-
 <a href="builds.html" style="position:fixed;right:16px;top:14px;z-index:99;font-size:12px;color:#e6b450;border:1px solid #3d2f57;border-radius:8px;padding:4px 10px;background:rgba(21,16,33,.9);text-decoration:none">英雄 BD 速查 →</a></header>
 <main>
   <aside class="fcol">
-    <div class="fhead"><span>筛选</span><button class="reset" id="reset" type="button">重置</button></div>
-    <div class="fcols">
-      <div class="fgroup">
-        <div class="fsub">英雄限定</div>
-        <div class="fhint" id="heroHint">只看英雄装备池 + 配方材料 + 奇遇装备</div>
-        <div class="herolist" id="heroList"></div>
-      </div>
-      <div class="fgroup">
-        <div class="fsub">效果筛选</div>
-        <div class="fhint" id="tagHint">多选 = 同时满足</div>
-        <div class="taglist" id="tags"></div>
-      </div>
+    <div class="heropick">
+      <label for="heroSel">英雄限定</label>
+      <select id="heroSel"></select>
+      <div class="hint" id="heroHint">只看英雄装备池 + 配方材料 + 奇遇装备</div>
     </div>
+    <div class="fhead"><span>效果筛选</span><button class="reset" id="reset" type="button">重置</button></div>
+    <div class="fhint" id="tagHint">多选 = 同时满足</div>
+    <div class="taglist" id="tags"></div>
   </aside>
   <aside class="icol">
     <div class="search">
@@ -208,10 +206,9 @@ function baseItems() {
   }
   return rows;
 }
-function renderHeroList() {
-  const el = document.getElementById('heroList');
-  const total = ITEMS.filter(i => !i.r).length;
-  let html = `<button class="tag${!heroFilter ? ' on' : ''}" type="button" data-hero="">全部英雄<span class="c">${total}</span></button>`;
+function renderHeroSelect() {
+  const sel = document.getElementById('heroSel');
+  let html = '<option value="">全部英雄</option>';
   const groups = new Map();
   for (const h of HEROES) {
     if (!groups.has(h.g)) groups.set(h.g, []);
@@ -220,11 +217,11 @@ function renderHeroList() {
   const order = ['力量', '敏捷', '智力', '全才'];
   const keys = [...order.filter(k => groups.has(k)), ...[...groups.keys()].filter(k => !order.includes(k))];
   for (const k of keys) {
-    html += `<div class="hgroup">${esc(k)}</div>` +
-      groups.get(k).map(h => `<button class="tag${heroFilter === h.n ? ' on' : ''}" type="button" data-hero="${esc(h.n)}">${esc(h.n)}<span class="c">${HERO_VIEW.get(h.n).size}</span></button>`).join('');
+    html += `<optgroup label="${esc(k)}">` +
+      groups.get(k).map(h => `<option value="${esc(h.n)}">${esc(h.n)}</option>`).join('') + '</optgroup>';
   }
-  el.innerHTML = html;
-  if (!HEROES.length) el.closest('.fgroup').style.display = 'none';
+  sel.innerHTML = html;
+  if (!HEROES.length) sel.closest('.heropick').style.display = 'none';
 }
 function renderHeroHint() {
   const el = document.getElementById('heroHint');
@@ -422,18 +419,15 @@ document.getElementById('reset').addEventListener('click', () => {
   const q = document.getElementById('q');
   q.value = '';
   heroFilter = '';
+  document.getElementById('heroSel').value = '';
   activeTags.clear();
-  renderHeroList();
   renderHeroHint();
   renderTags();
   renderList('');
   q.focus();
 });
-document.getElementById('heroList').addEventListener('click', e => {
-  const b = e.target.closest('[data-hero]');
-  if (!b) return;
-  heroFilter = b.dataset.hero;
-  renderHeroList();
+document.getElementById('heroSel').addEventListener('change', e => {
+  heroFilter = e.target.value;
   renderHeroHint();
   renderTags();
   renderList(document.getElementById('q').value);
@@ -460,7 +454,7 @@ document.getElementById('q').addEventListener('keydown', e => {
 });
 
 const initial = decodeURIComponent((location.hash || '').slice(1)) || '攻击之爪';
-renderHeroList();
+renderHeroSelect();
 renderHeroHint();
 select(MAP.has(initial) ? initial : '攻击之爪', false);
 renderTags();
