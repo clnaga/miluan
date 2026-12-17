@@ -18,18 +18,16 @@ h1 span{color:var(--gold)}
 .sub{color:var(--muted);font-size:13px;margin-top:4px}
 main{flex:1;display:flex;min-height:0}
 /* sidebar */
-.fcol{width:158px;flex:0 0 158px;border-right:1px solid var(--line);background:var(--panel);padding:12px 10px;overflow:auto}
+.fcol{width:320px;flex:0 0 320px;border-right:1px solid var(--line);background:var(--panel);padding:12px 10px;overflow:auto}
 .icol{width:400px;flex:0 0 400px;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel)}
 .fhead{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em;margin-bottom:3px}
 .reset{background:none;border:1px solid var(--line2);color:var(--muted);border-radius:6px;font:inherit;font-size:10px;padding:1px 7px;cursor:pointer;font-weight:400;letter-spacing:0}
 .reset:hover{color:var(--gold2);border-color:var(--gold)}
-.heropick{padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
-.heropick label{display:block;font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em;margin-bottom:5px}
-.heropick select{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;color:var(--text);
-padding:6px 7px;font:inherit;font-size:12.5px;outline:none;cursor:pointer}
-.heropick select:focus{border-color:var(--gold)}
-.heropick select option,.heropick select optgroup{background:var(--panel);color:var(--text)}
-.heropick .hint{font-size:10px;line-height:1.4;color:var(--dim);margin-top:5px}
+.fcols{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.fsub{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em;margin-bottom:3px}
+.herolist{display:flex;flex-direction:column;gap:4px}
+.herolist .tag{padding:3px 7px;font-size:11px}
+.hgroup{font-size:9.5px;color:var(--dim);letter-spacing:.08em;font-weight:700;margin:5px 0 0 2px}
 .fhint{font-size:10px;color:var(--dim);margin-bottom:9px;line-height:1.4}
 .fhint .clear{background:none;border:0;color:var(--gold);font:inherit;font-size:10px;cursor:pointer;padding:0}
 .fhint .clear:hover{text-decoration:underline}
@@ -124,8 +122,12 @@ border-radius:10px;padding:7px 10px;margin-bottom:7px;cursor:pointer;color:var(-
   main{flex-direction:column}
   .fcol{width:auto;flex:none;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px}
   .fhint{margin-bottom:6px}
+  .fcols{grid-template-columns:1fr}
   .taglist{flex-direction:row;flex-wrap:wrap;gap:5px}
   .tag{width:auto;justify-content:flex-start}
+  .herolist{flex-direction:row;flex-wrap:wrap;gap:5px}
+  .herolist .tag{width:auto;justify-content:flex-start}
+  .hgroup{width:100%;margin-top:5px}
   .icol{width:auto;flex:none;border-right:0}
   .list{max-height:42vh}
   section{overflow:visible;padding:14px}
@@ -140,14 +142,19 @@ border-radius:10px;padding:7px 10px;margin-bottom:7px;cursor:pointer;color:var(-
 <a href="builds.html" style="position:fixed;right:16px;top:14px;z-index:99;font-size:12px;color:#e6b450;border:1px solid #3d2f57;border-radius:8px;padding:4px 10px;background:rgba(21,16,33,.9);text-decoration:none">英雄 BD 速查 →</a></header>
 <main>
   <aside class="fcol">
-    <div class="heropick">
-      <label for="heroSel">英雄限定</label>
-      <select id="heroSel"></select>
-      <div class="hint" id="heroHint">选择后只显示该英雄的商店装备与古董</div>
+    <div class="fhead"><span>筛选</span><button class="reset" id="reset" type="button">重置</button></div>
+    <div class="fcols">
+      <div class="fgroup">
+        <div class="fsub">英雄限定</div>
+        <div class="fhint" id="heroHint">只看该英雄的商店装备与古董</div>
+        <div class="herolist" id="heroList"></div>
+      </div>
+      <div class="fgroup">
+        <div class="fsub">效果筛选</div>
+        <div class="fhint" id="tagHint">多选 = 同时满足</div>
+        <div class="taglist" id="tags"></div>
+      </div>
     </div>
-    <div class="fhead"><span>效果筛选</span><button class="reset" id="reset" type="button">重置</button></div>
-    <div class="fhint" id="tagHint">多选 = 同时满足</div>
-    <div class="taglist" id="tags"></div>
   </aside>
   <aside class="icol">
     <div class="search">
@@ -195,9 +202,10 @@ function baseItems() {
   }
   return rows;
 }
-function renderHeroSelect() {
-  const sel = document.getElementById('heroSel');
-  let html = '<option value="">全部英雄</option>';
+function renderHeroList() {
+  const el = document.getElementById('heroList');
+  const total = ITEMS.filter(i => !i.r).length;
+  let html = `<button class="tag${!heroFilter ? ' on' : ''}" type="button" data-hero="">全部英雄<span class="c">${total}</span></button>`;
   const groups = new Map();
   for (const h of HEROES) {
     if (!groups.has(h.g)) groups.set(h.g, []);
@@ -206,19 +214,19 @@ function renderHeroSelect() {
   const order = ['力量', '敏捷', '智力', '全才'];
   const keys = [...order.filter(k => groups.has(k)), ...[...groups.keys()].filter(k => !order.includes(k))];
   for (const k of keys) {
-    html += `<optgroup label="${esc(k)}">` +
-      groups.get(k).map(h => `<option value="${esc(h.n)}">${esc(h.n)}</option>`).join('') + '</optgroup>';
+    html += `<div class="hgroup">${esc(k)}</div>` +
+      groups.get(k).map(h => `<button class="tag${heroFilter === h.n ? ' on' : ''}" type="button" data-hero="${esc(h.n)}">${esc(h.n)}<span class="c">${(h.items || []).length}</span></button>`).join('');
   }
-  sel.innerHTML = html;
-  if (!HEROES.length) sel.closest('.heropick').style.display = 'none';
+  el.innerHTML = html;
+  if (!HEROES.length) el.closest('.fgroup').style.display = 'none';
 }
 function renderHeroHint() {
   const el = document.getElementById('heroHint');
   if (!heroFilter) {
-    el.textContent = '选择后只显示该英雄的商店装备与古董';
+    el.textContent = '只看该英雄的商店装备与古董';
     return;
   }
-  el.textContent = `只显示 ${heroFilter} 的商店装备与古董（${HERO_POOL.get(heroFilter).size} 件）`;
+  el.textContent = `只看 ${heroFilter} 的装备池（${HERO_POOL.get(heroFilter).size} 件）`;
 }
 const activeTags = new Set();
 function renderTags() {
@@ -406,15 +414,18 @@ document.getElementById('reset').addEventListener('click', () => {
   const q = document.getElementById('q');
   q.value = '';
   heroFilter = '';
-  document.getElementById('heroSel').value = '';
   activeTags.clear();
+  renderHeroList();
   renderHeroHint();
   renderTags();
   renderList('');
   q.focus();
 });
-document.getElementById('heroSel').addEventListener('change', e => {
-  heroFilter = e.target.value;
+document.getElementById('heroList').addEventListener('click', e => {
+  const b = e.target.closest('[data-hero]');
+  if (!b) return;
+  heroFilter = b.dataset.hero;
+  renderHeroList();
   renderHeroHint();
   renderTags();
   renderList(document.getElementById('q').value);
@@ -441,7 +452,7 @@ document.getElementById('q').addEventListener('keydown', e => {
 });
 
 const initial = decodeURIComponent((location.hash || '').slice(1)) || '攻击之爪';
-renderHeroSelect();
+renderHeroList();
 renderHeroHint();
 select(MAP.has(initial) ? initial : '攻击之爪', false);
 renderTags();
