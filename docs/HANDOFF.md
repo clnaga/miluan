@@ -1,6 +1,6 @@
 # 迷乱奇境攻略站 · HANDOFF
 
-> 交接时间：2026-12-17  
+> 交接时间：2026-12-18  
 > 用途：换新会话继续开发时，先读这份文档。
 
 ## 1. 一句话
@@ -47,6 +47,7 @@ dist/
 |---|---|
 | `fetch_items.py` | 拉取图鉴 `data.js` + `atlas.js`（带缓存绕过），解码为 `data/site_data.json` / `data/site_atlas.json` |
 | `build_items_bundle.py` | 从快照生成 `items_bundle.json`：价格/合成/图标(webp base64)/拼音/标签/多配方/新物品标记/英雄装备池与配方材料 |
+| `audit_heroes.py` | 核对 31 位英雄的装备池/配方材料/奇遇装备与官方快照，检查 `item.heroes` 与英雄池是否一致 |
 | `build_bd_n5.py` | **当前 BD 页生成器**：内置 31 英雄 / 69 套流派数据 + 强化实测聚合，输出 `dist/builds.html` |
 | `build_items_page.py` | 装备页生成器，读 `items_bundle.json`，输出 `迷乱奇境_装备合成.html` |
 | `build_site.py` | 生成 `dist/index.html`，并把装备页复制为 `items.html`（**不再生成 builds.html**，避免覆盖） |
@@ -57,7 +58,7 @@ dist/
 | 文件 | 内容 |
 |---|---|
 | `items_bundle.json` | 装备全量：名称/价格/子件/图标/拼音/标签/说明/属性/备注；`kr` 多可选配方，`new` 最新新增标记；顶层 `heroes` 含英雄装备池+配方材料，顶层 `npc` 为奇遇装备 |
-| `data/site_data.json` | 图鉴快照（2026-12-15，gameVersion 7035）；`fetch_items.py` 输出 |
+| `data/site_data.json` | 图鉴快照（2026-12-17，gameVersion 7038）；`fetch_items.py` 输出 |
 | `data/site_atlas.json` | 图集图标索引快照；`fetch_items.py` 输出 |
 | `data/souvenirs.json` | 186 件纪念品 id → 说明 |
 | `data/hero_ids.json` | 英雄中文名 → id |
@@ -141,14 +142,16 @@ git push origin main
 
 GitHub Pages 会在 1–2 分钟内自动构建，访问 https://clnaga.github.io/miluan/ 验证。
 
-## 7. 校验结果（2026-12-17）
+## 7. 校验结果（2026-12-18）
 
-- 图鉴快照 built=2026-12-15，gameVersion=7035
+- 图鉴快照 built=2026-12-17，gameVersion=7038
 - 装备 **186 条**：183 件可浏览 + 3 张图纸；**184 个唯一图标**，0 件缺图标
 - 本次新增 7 件：`坚毅之件`、`极`、`秘术师铠甲`、`朱红长袍`、`正义之斧`、`陨星锤`、`锻星炉`（页面带「新」标记）
 - 多可选配方 4 件：`极`、`三叉戟`、`臂甲`、`动力鞋`（详情页逐项显示「可选配方 N」）
 - 英雄限定：31 位英雄，每人装备池 24–35 件，加上配方材料与奇遇装备后每人 95–128 件
 - 例：`光之守卫` 26 件装备池 + 85 件配方材料 + 1 件奇遇 = 112 件，包含 `以太透镜`（材料标记）；`军团指挥官` 101 件
+- **31 位英雄重新核对**：`audit_heroes.py` 检查装备池/古董池/配方材料/奇遇装备与 `item.heroes`，0 差异；并与本地 Dota 2 客户端 7037 的 `dark_carnival_game_mode_item_pool.vdata` 逐项比对，31 个英雄块完全一致
+- **祈求者/秘术师铠甲**：`祈求者` 的 29 件池内装备 + 82 件材料 + 1 件奇遇 = 112 件，其中没有 `秘术师铠甲`；该古董兼容 15 位英雄，不含祈求者，且 `圣化护服`、`洞察烟斗`、`玄冥盾牌` 也不在祈求者的池子/材料里，属于正常数据而非漏抓
 - 左栏恢复第一版布局：顶部英雄下拉框 + 效果标签单列；已压缩标签间距，1366×768 和 1280×720 下筛选栏不出现内部滚动条
 - 英雄限定与效果标签 AND、重置、搜索均已在无头 Chrome 中验证
 - 31 英雄 / 69 套流派，全部有纪念品说明与装备
