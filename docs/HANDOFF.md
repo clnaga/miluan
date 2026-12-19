@@ -9,7 +9,7 @@ Dota 2「暗黑狂欢」第二幕 **迷乱奇境** 的静态攻略站，两个�
 
 - 线上：**https://clnaga.github.io/miluan/**
 - 仓库：**https://github.com/clnaga/miluan**（分支 `main`，Pages 源：main / root）
-- 本地：`D:\Project\test-project`（`dist/` 是 Git 仓库）
+- 本地：`D:\Project\miluan`（`dist/` 是 Git 仓库；本目录已从 `test-project` 独立出来）
 
 ## 2. 页面
 
@@ -109,7 +109,7 @@ dist/
 ## 5. 生成流程
 
 ```powershell
-cd D:\Project\test-project
+cd D:\Project\miluan
 # 1) 拉取图鉴最新数据（务必带 v= 请求绕过 CDN 旧缓存）
 python fetch_items.py
 # 2) 生成装备数据 + 下载缺失图标
@@ -134,7 +134,7 @@ python make_docs.py
 `dist/` 是 Git 仓库，已配置 SSH（`~/.ssh/id_ed25519_miluan`，`~/.ssh/config` 走 `ssh.github.com:443`）。
 
 ```powershell
-cd D:\Project\test-project\dist
+cd D:\Project\miluan\dist
 git add -A
 git commit -m "说明"
 git push origin main
